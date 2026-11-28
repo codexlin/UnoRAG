@@ -424,7 +424,9 @@ test("prepareActivation persists staging metadata but does not change active poi
 	);
 	assert.equal(version.values[3], staged.parserBackend);
 	assert.deepEqual(JSON.parse(String(version.values[5])), staged.parserReport);
-	assert.deepEqual(version.values.slice(10), [
+	assert.equal(version.values[9], ingest.payload.figure_caption_enabled);
+	assert.equal(version.values[10], ingest.payload.ingest_policy_version);
+	assert.deepEqual(version.values.slice(11), [
 		staged.pointCount,
 		staged.chunkCount,
 		staged.sectionCount,
