@@ -219,6 +219,6 @@ test("document_profile maps to internal chunk profiles", () => {
 	assert.equal(
 		resolveDocumentPolicy({ parsePreference: "local_only" })
 			.enhanced_parser_allowed,
-		false,
+		true,
 	);
 });

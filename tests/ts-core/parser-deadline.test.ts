@@ -35,7 +35,6 @@ function analysisProvider(
 		capabilities: {
 			...remote.capabilities,
 			tables: false,
-			externalDataProcessing: false,
 		},
 		analyze: async () => analysis,
 		submit: unexpected,
@@ -45,7 +44,7 @@ function analysisProvider(
 	};
 }
 
-function request(sourceUri: string, external = false) {
+function request(sourceUri: string) {
 	return {
 		input: { ...input, sourceUri },
 		libraryId: "library",
@@ -53,10 +52,6 @@ function request(sourceUri: string, external = false) {
 		idempotencyKey: "same-durable-key",
 		requestId: "request",
 		policy: {
-			deploymentPolicy: external
-				? ("cloud-allowed" as const)
-				: ("strict-private" as const),
-			externalParserAllowed: external,
 			parsePreference: "quality" as const,
 			scanHandling: "auto" as const,
 		},
@@ -184,10 +179,9 @@ test("302 result ZIP shares the deadline and never receives API credentials", as
 				new PdfDocumentParser({
 					liteParse: local,
 					minerU: remote,
-					externalParserAllowed: true,
 					maxWaitMs: 80,
 					retryBackoffMs: [],
-				}).parse(request("storage://fixture", true)),
+				}).parse(request("storage://fixture")),
 				{ code: "parser_budget_exhausted", retryable: false },
 			);
 		},

@@ -178,13 +178,6 @@ export function ParserReportCard({
 					{parser}
 				</p>
 			) : null}
-			{status?.external_processing != null ? (
-				<p className="text-sm text-muted-foreground">
-					{status.external_processing === true
-						? t("已出域处理", "Processed externally")
-						: t("未出域", "Processed locally")}
-				</p>
-			) : null}
 			{taskStatus ? (
 				<p className="text-sm text-muted-foreground">
 					{t("任务状态：", "Job status: ")}

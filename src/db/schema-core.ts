@@ -395,11 +395,18 @@ export const libraries = appSchema.table(
 			.default("auto")
 			.notNull(),
 		/**
-		 * Parse quality intent (UI). auto|quality|local_only.
-		 * Never stores Provider URL / API key / EXTERNAL_PARSER_ALLOWED.
+		 * Parse quality intent (UI). auto|quality (legacy local_only projects to auto on read).
+		 * Never stores Provider URL or API keys.
 		 */
 		parsePreference: varchar("parse_preference", { length: 32 })
 			.default("auto")
+			.notNull(),
+		/**
+		 * Optional ingest-time visual figure captioning for retrieval indexing.
+		 * Enriches embed_text / retrieval rerank only; never mutates original body.
+		 */
+		figureCaptionEnabled: boolean("figure_caption_enabled")
+			.default(false)
 			.notNull(),
 		ingestPolicyVersion: integer("ingest_policy_version").default(1).notNull(),
 		createdBy: uuid("created_by").references(() => users.id, {

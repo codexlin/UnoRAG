@@ -12,6 +12,7 @@ export type LibraryAuditRow = {
 	documentProfile: string;
 	scanHandling: string;
 	parsePreference: string;
+	figureCaptionEnabled?: boolean;
 	ingestPolicyVersion: number;
 };
 

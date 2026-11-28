@@ -1,6 +1,7 @@
 import { sql } from "drizzle-orm";
 import {
 	bigint,
+	boolean,
 	check,
 	foreignKey,
 	index,
@@ -105,6 +106,7 @@ export const documentVersions = appSchema.table(
 		documentProfile: varchar("document_profile", { length: 64 }),
 		scanHandling: varchar("scan_handling", { length: 32 }),
 		parsePreference: varchar("parse_preference", { length: 32 }),
+		figureCaptionEnabled: boolean("figure_caption_enabled"),
 		pointCount: integer("point_count"),
 		chunkCount: integer("chunk_count"),
 		sectionCount: integer("section_count"),

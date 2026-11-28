@@ -290,6 +290,7 @@ export async function createDocumentVersion(
 			documentProfile: library.documentProfile ?? "auto",
 			scanHandling: library.scanHandling ?? "auto",
 			parsePreference: library.parsePreference ?? "auto",
+			figureCaptionEnabled: Boolean(library.figureCaptionEnabled),
 			ingestPolicyVersion: library.ingestPolicyVersion ?? 1,
 			createdAt: now,
 			updatedAt: now,
@@ -306,6 +307,7 @@ export async function createDocumentVersion(
 			documentProfile: library.documentProfile ?? "auto",
 			scanHandling: library.scanHandling ?? "auto",
 			parsePreference: library.parsePreference ?? "auto",
+			figureCaptionEnabled: Boolean(library.figureCaptionEnabled),
 			ingestPolicyVersion: library.ingestPolicyVersion ?? 1,
 		});
 		await tx.insert(jobs).values({

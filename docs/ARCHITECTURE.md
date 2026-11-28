@@ -216,10 +216,10 @@ idempotent, and Qdrant staging points are invisible until activation.
 ### ParserProvider 与结构优先切分
 
 `ParserProvider` is the stable boundary. LiteParse is local and default. MinerU can
-run through a self-hosted endpoint inside the customer trust boundary or through the
-302.AI upload/task/ZIP API. The external provider is fail-closed unless deployment
-configuration explicitly allows document egress; credentials exist only in the
-worker Secret. Unsupported provider names fail worker startup.
+run through a self-hosted endpoint or through the 302.AI upload/task/ZIP API; network
+boundaries and data residency are owned by deployment endpoint configuration and
+infrastructure egress policies ([ADR-0010](./adr/0010-deployment-owned-network-boundaries.md)).
+Credentials exist only in the worker Secret, and unsupported provider names fail worker startup.
 
 Parsing produces DocumentIR before chunking. The policy is structure-first:
 
@@ -245,6 +245,16 @@ OCR/降级解析的叙事块。`CONTEXTUAL_RETRIEVAL_MAX_CHUNKS` 默认及硬上
 异常或超时静默保留原文，并停止该文档的后续增强尝试，迟到结果不会修改索引。
 此步骤不改变 ADR-0003 的分块边界或语义切分降级策略；同 generation 的清单一致性校验继续生效，
 注入模型适配器需保证重试结果幂等。既有文档仅在重索引时生成上下文前缀，不原地改写 active generation。
+
+知识库级可选开关「图表视觉索引」（`libraries.figure_caption_enabled`，默认关闭，随版本与任务载荷快照并参与
+`requires_reindex` 判定）启用后，Worker 在 PDF 解析产出裁切图表资产且部署配置了 `VLM_MODEL` 时，使用部署级
+`VLM_*` 环境变量（不访问 Web 侧 `app.organization_model_settings`，维持 `unorag_worker_login` 最小权限隔离）
+为每个图表生成不超过 600 字符的检索摘要（提示词 `unorag.ingest.figure_caption@1.0.0`）。该摘要仅写入
+`embed_text`（供 `dense` / `sparse_v1` 检索）与有界检索载荷字段 `figure_caption`（仅参与重排与词法打分，
+不参与重叠去重，且永不进入 `InternalCitation.body`、`text`、`snippet` 或原文展示）。单文档默认上限 20 张
+（`INGEST_FIGURE_CAPTION_MAX_FIGURES`）、并发 2（`INGEST_FIGURE_CAPTION_MAX_CONCURRENCY`）、单图超时 15 秒
+（`INGEST_FIGURE_CAPTION_TIMEOUT_MS` / `VLM_TIMEOUT_MS`），单图失败/超限静默跳过，连续 3 次模型失败熔断剩余图表，
+绝不导致文档入库失败；诊断计数（仅元数据）写入 `parser_report.metrics.figure_captioning`。
 
 入库还生成一个 generation 绑定的 `document` 记录：正文保存有界的解析标题目录，向量只使用有界的文档
 身份描述，不把整份长目录当普通 chunk 向量化。同一版本的 `parser_report.metrics.document_context`

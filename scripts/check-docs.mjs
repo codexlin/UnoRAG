@@ -33,6 +33,7 @@ const retiredDocumentationPaths = new Set([
 	"docs/adr/0001-ocr-vlm-adapters.md",
 	"docs/adr/0004-nextjs-control-plane.md",
 	"docs/adr/0006-private-product-monorepo.md",
+	"docs/adr/0008-qdrant-server-side-sparse-rrf.md",
 ]);
 const errors = [];
 

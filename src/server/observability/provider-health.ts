@@ -109,16 +109,6 @@ function providerConfigured(resolve: () => unknown): boolean {
 	}
 }
 
-function environmentBoolean(
-	environment: Environment,
-	name: string,
-	fallback = false,
-): boolean {
-	const value = environment[name]?.trim().toLowerCase();
-	if (!value) return fallback;
-	return value === "true" || value === "1";
-}
-
 function configurationItem(input: {
 	code: string;
 	label: string;
@@ -346,17 +336,13 @@ export async function readProviderHealth(
 		vlmEnabled = config !== null;
 		return config;
 	});
-	const externalParserAllowed = environmentBoolean(
-		environment,
-		"EXTERNAL_PARSER_ALLOWED",
-	);
 	const mineruProvider =
 		environment.MINERU_PROVIDER?.trim().toLowerCase() || "self_hosted";
 	const mineruConfigured =
 		mineruProvider === "self_hosted"
 			? configured(environment.MINERU_SELF_HOSTED_URL)
 			: mineruProvider === "302ai"
-				? configured(environment.MINERU_API_KEY) && externalParserAllowed
+				? configured(environment.MINERU_API_KEY)
 				: false;
 	return {
 		checked_at: (options.now ?? new Date()).toISOString(),
@@ -408,7 +394,7 @@ export async function readProviderHealth(
 				kind: "parser",
 				enabled: mineruConfigured,
 				ready: mineruConfigured,
-				recovery: "检查 MinerU 地址、授权和 EXTERNAL_PARSER_ALLOWED。",
+				recovery: "检查 MinerU 服务地址与 API Key 配置。",
 			}),
 			configurationItem({
 				code: "liteparse",

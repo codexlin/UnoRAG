@@ -5,16 +5,9 @@ import type {
 } from "../contracts";
 import type { DurableParserProvider } from "./http-parser-provider";
 
-export type ParserDeploymentPolicy =
-	| "strict-private"
-	| "private-preferred"
-	| "cloud-allowed";
-
 export type ParserRouteRequest = {
 	input: ParseInput;
 	analysis: DocumentAnalysis;
-	deploymentPolicy: ParserDeploymentPolicy;
-	externalParserAllowed: boolean;
 	preferredProviders?: readonly string[];
 };
 
@@ -53,19 +46,12 @@ export class ParserRouter {
 				supportsFormat(provider.capabilities, requestedFormat, request.input),
 			)
 			.filter(
-				(provider) =>
-					!provider.capabilities.externalDataProcessing ||
-					(request.deploymentPolicy !== "strict-private" &&
-						request.externalParserAllowed),
-			)
-			.filter(
 				(provider) => !request.analysis.needsOcr || provider.capabilities.ocr,
 			)
 			.map((provider) => ({
 				provider,
 				score:
 					signalScore(provider.capabilities, request.analysis) +
-					policyScore(provider.capabilities, request.deploymentPolicy) +
 					preferenceScore(provider.name, preferred),
 			}))
 			.sort(
@@ -76,22 +62,12 @@ export class ParserRouter {
 
 		const selected = candidates[0]?.provider;
 		if (!selected) {
-			const privacyReason =
-				request.deploymentPolicy === "strict-private" ||
-				!request.externalParserAllowed
-					? "cloud/external providers are forbidden"
-					: "no provider has the required capabilities";
 			throw new NoParserProviderError(
-				`no parser provider for ${requestedFormat}: ${privacyReason}`,
+				`no parser provider for ${requestedFormat}: no provider has the required capabilities`,
 			);
 		}
 
-		const reasons = [
-			`format:${requestedFormat}`,
-			selected.capabilities.externalDataProcessing
-				? "processing:external"
-				: "processing:private",
-		];
+		const reasons = [`format:${requestedFormat}`];
 		if (request.analysis.needsOcr) reasons.push("signal:ocr");
 		if (request.analysis.hasTables) reasons.push("signal:tables");
 		if (request.analysis.hasFigures) reasons.push("signal:figures");
@@ -131,14 +107,6 @@ function signalScore(
 	if (analysis.hasFigures && capabilities.figures) score += 10;
 	if (analysis.complexityScore >= 0.7 && capabilities.boundingBoxes) score += 5;
 	return score;
-}
-
-function policyScore(
-	capabilities: ParserCapabilities,
-	policy: ParserDeploymentPolicy,
-): number {
-	if (!capabilities.externalDataProcessing) return 20;
-	return policy === "cloud-allowed" ? 10 : -10;
 }
 
 function preferenceScore(

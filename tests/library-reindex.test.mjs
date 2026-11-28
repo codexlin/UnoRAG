@@ -17,11 +17,13 @@ test("library API preserves the authoritative stale-active-version count", () =>
 		documentProfile: "table_heavy",
 		appliedDocumentProfile: "table_heavy",
 		scanHandling: "auto",
+		figureCaptionEnabled: true,
 		ingestPolicyVersion: 2,
 		staleActiveVersions: 1,
 		createdAt: new Date("2026-01-01T00:00:00.000Z"),
 		updatedAt: new Date("2026-01-01T00:00:00.000Z"),
 	});
+	assert.equal(api.figure_caption_enabled, true);
 	assert.equal(api.requires_reindex, true);
 	assert.equal(libraryRequiresReindex({ staleActiveVersions: 1 }), true);
 	assert.equal(libraryRequiresReindex({ staleActiveVersions: 0 }), false);

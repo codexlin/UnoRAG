@@ -5,7 +5,11 @@ import { buildDocumentContext } from "../core/document-ir/document-context";
 import {
 	buildIndexPayloads,
 	type ChunkProfileName,
+	captionFigureChunks,
 	chunkDocument,
+	type FigureCaptioner,
+	type FigureCaptionMetrics,
+	type FigureCaptionOptions,
 	type IndexWritePayload,
 	type IngestAclSnapshot,
 	type IngestPointScope,
@@ -103,6 +107,11 @@ export class DocumentIngestStager implements DocumentIngestExternalPort {
 			process.env,
 		),
 		private readonly figureAssets?: FigureAssetStorePort,
+		private readonly figureCaptioner?: FigureCaptioner,
+		private readonly figureCaptionOptions?: Omit<
+			FigureCaptionOptions,
+			"captioner" | "beforeFigure"
+		>,
 	) {}
 
 	async stageDocument(
@@ -166,6 +175,23 @@ export class DocumentIngestStager implements DocumentIngestExternalPort {
 			);
 		}
 		await this.assertContinuing(input);
+		let figureCaptionMetrics: FigureCaptionMetrics | undefined;
+		if (
+			input.payload.figure_caption_enabled === true &&
+			figureAssets.length > 0
+		) {
+			figureCaptionMetrics = await captionFigureChunks(
+				document,
+				chunks,
+				figureAssets,
+				{
+					...this.figureCaptionOptions,
+					captioner: this.figureCaptioner,
+					beforeFigure: () => this.assertContinuing(input),
+				},
+			);
+			await this.assertContinuing(input);
+		}
 		const scope = pointScope(input, snapshot);
 		const records = buildIndexPayloads(chunks, {
 			documentId: snapshot.documentId,
@@ -260,6 +286,9 @@ export class DocumentIngestStager implements DocumentIngestExternalPort {
 				metrics: {
 					...structuredClone(document.parser_report.metrics),
 					document_context: buildDocumentContext(document),
+					...(figureCaptionMetrics
+						? { figure_captioning: figureCaptionMetrics }
+						: {}),
 				},
 			},
 		};
@@ -355,11 +384,6 @@ export class DocumentIngestStager implements DocumentIngestExternalPort {
 			idempotencyKey: input.idempotencyKey,
 			requestId: input.jobId,
 			policy: {
-				deploymentPolicy:
-					input.payload.parse_preference === "local_only"
-						? "strict-private"
-						: "private-preferred",
-				externalParserAllowed: input.payload.parse_preference !== "local_only",
 				parsePreference: parsePreference(input.payload.parse_preference),
 				scanHandling: scanHandling(input.payload.scan_handling),
 			},
@@ -440,8 +464,8 @@ function supportedFormat(input: DocumentIngestJob): SupportedFormat {
 	return format;
 }
 
-function parsePreference(value: string): "auto" | "quality" | "local_only" {
-	return value === "quality" || value === "local_only" ? value : "auto";
+function parsePreference(value: string): "auto" | "quality" {
+	return value === "quality" ? "quality" : "auto";
 }
 
 function scanHandling(value: string): "auto" | "force_ocr" | "disabled" {

@@ -10,6 +10,19 @@ export {
 	recommendChunkProfile,
 } from "./chunking";
 export {
+	captionFigureChunks,
+	type FigureCaptionExecutor,
+	type FigureCaptionExecutorRequest,
+	type FigureCaptioner,
+	type FigureCaptionInput,
+	type FigureCaptionMetrics,
+	type FigureCaptionOptions,
+	MAX_FIGURE_CAPTION_CHARS,
+	normalizeFigureCaption,
+	VlmFigureCaptioner,
+	type VlmFigureCaptionerOptions,
+} from "./figure-caption";
+export {
 	type BuildIndexPayloadOptions,
 	buildIndexPayloads,
 	buildSectionRecords,

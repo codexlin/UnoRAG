@@ -24,6 +24,7 @@ export function libraryCreatedAuditDetails(library) {
 		document_profile: library.documentProfile,
 		scan_handling: library.scanHandling,
 		parse_preference: library.parsePreference,
+		figure_caption_enabled: Boolean(library.figureCaptionEnabled),
 		ingest_policy_version: library.ingestPolicyVersion,
 	};
 }
@@ -45,6 +46,11 @@ export function libraryUpdatedAuditDetails(before, after) {
 	record("document_profile", before.documentProfile, after.documentProfile);
 	record("scan_handling", before.scanHandling, after.scanHandling);
 	record("parse_preference", before.parsePreference, after.parsePreference);
+	record(
+		"figure_caption_enabled",
+		Boolean(before.figureCaptionEnabled),
+		Boolean(after.figureCaptionEnabled),
+	);
 
 	return {
 		library_id: after.ragLibraryId,
@@ -53,7 +59,12 @@ export function libraryUpdatedAuditDetails(before, after) {
 		changed_fields: changedFields,
 		changes,
 		policy_changed: changedFields.some((field) =>
-			["document_profile", "scan_handling", "parse_preference"].includes(field),
+			[
+				"document_profile",
+				"scan_handling",
+				"parse_preference",
+				"figure_caption_enabled",
+			].includes(field),
 		),
 		ingest_policy_version: after.ingestPolicyVersion,
 	};

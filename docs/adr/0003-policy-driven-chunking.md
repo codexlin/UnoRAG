@@ -36,7 +36,7 @@
 - semantic 会增加 ingest embedding 成本，只有评测证明收益后才应生产启用。
 - policy version 改变可能导致 chunk 内容和 point id 变化，应通过 reindex 发布。
 
-## 2026-11-23 演进注记（中英文 Token 预算与零成本自适应）
+## 2026-11-23 演进注记（中英文 Token 预算与零成本自适应，已于 v0.4.0 落地）
 
-- 当前 `v1` 统一以纯字符数（`target_chars` / `max_chars`）约束切片，在中文条款语料下表现良好，但英文语料同等字符的信息量仅为中文的约 1/3，存在偏碎风险。
-- 后续允许在不破坏“结构优先 + 成本显式 + 确定性降级”原则的前提下，通过 `CHUNK_POLICY_VERSION = v2` 引入**轻量 Token 估算主预算（保留字符硬上限兜底）**与**零额外 LLM 成本的文档级启发式 Profile 推荐**（显式指定仍覆盖自动推荐），并按既有验收边界通过黄金集评测与 Reindex 渐进发布。
+- 早期 `v1` 统一以纯字符数（`target_chars` / `max_chars`）约束切片，在中文条款语料下表现良好，但英文语料同等字符的信息量仅为中文的约 1/3，存在偏碎风险。
+- 现行实现已升级至 `CHUNK_POLICY_VERSION = "v2"`，在不破坏“结构优先 + 成本显式 + 确定性降级”原则的前提下，落地了**确定性纯 TS Token 估算主预算（保留字符硬上限兜底）**与**零额外 LLM 成本的文档级启发式 Profile 推荐**（显式指定仍覆盖自动推荐，见 [ARCHITECTURE.md](../ARCHITECTURE.md) 与 [STATUS.md](../STATUS.md)）。

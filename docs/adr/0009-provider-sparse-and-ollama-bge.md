@@ -1,6 +1,6 @@
 # ADR-0009: Provider-native neural sparse (`sparse_v1`) + Ollama `bge-m3` dense-only mode
 
-- Status: Accepted (supersedes [ADR-0008](./0008-qdrant-server-side-sparse-rrf.md))
+- Status: Accepted (supersedes [ADR-0008](https://github.com/codexlin/UnoRAG/blob/d21c91c/docs/adr/0008-qdrant-server-side-sparse-rrf.md))
 - Date: 2026-11-28
 - Scope: embedding protocol, neural sparse indexing (`sparse_v1`), Qdrant collection contract, Qwen3.7/3.8 cloud defaults, and private Ollama `bge-m3` deployment
 - Preserves: ADR-0005 runtime ownership, PostgreSQL authority, mandatory double-layer authorization filters, and staging/active generation lifecycle

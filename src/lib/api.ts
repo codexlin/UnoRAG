@@ -21,6 +21,7 @@ export type ApiHealth = {
 	qdrant_ok: boolean;
 	live_ready?: boolean;
 	ask_ready?: boolean;
+	ingest_figure_caption_available?: boolean;
 	reasons: string[];
 	recovery?: string;
 	hybrid_enabled?: boolean;
@@ -211,6 +212,7 @@ export type ApiLibrary = {
 	applied_document_profile?: string | null;
 	scan_handling?: string;
 	parse_preference?: string;
+	figure_caption_enabled?: boolean;
 	ingest_policy_version?: number;
 	requires_reindex?: boolean;
 	created_at: string;
@@ -553,6 +555,7 @@ export async function createLibrary(input: {
 	documentProfile?: string;
 	scanHandling?: string;
 	parsePreference?: string;
+	figureCaptionEnabled?: boolean;
 }): Promise<ApiLibrary> {
 	const response = await fetch("/api/libraries", {
 		method: "POST",
@@ -564,6 +567,7 @@ export async function createLibrary(input: {
 			document_profile: input.documentProfile,
 			scan_handling: input.scanHandling,
 			parse_preference: input.parsePreference,
+			figure_caption_enabled: input.figureCaptionEnabled,
 		}),
 	});
 	if (!response.ok) {
@@ -580,6 +584,7 @@ export async function updateLibrary(input: {
 	documentProfile?: string;
 	scanHandling?: string;
 	parsePreference?: string;
+	figureCaptionEnabled?: boolean;
 }): Promise<ApiLibrary> {
 	const body: {
 		name?: string;
@@ -587,6 +592,7 @@ export async function updateLibrary(input: {
 		document_profile?: string;
 		scan_handling?: string;
 		parse_preference?: string;
+		figure_caption_enabled?: boolean;
 	} = {};
 	if (input.name !== undefined) body.name = input.name;
 	if (input.description !== undefined) {
@@ -603,6 +609,9 @@ export async function updateLibrary(input: {
 	}
 	if (input.parsePreference !== undefined) {
 		body.parse_preference = input.parsePreference;
+	}
+	if (input.figureCaptionEnabled !== undefined) {
+		body.figure_caption_enabled = input.figureCaptionEnabled;
 	}
 	const response = await fetch(
 		`/api/libraries/${encodeURIComponent(input.libraryId)}`,

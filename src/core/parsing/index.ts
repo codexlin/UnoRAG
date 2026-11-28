@@ -45,7 +45,6 @@ export {
 } from "./mineru-provider";
 export {
 	NoParserProviderError,
-	type ParserDeploymentPolicy,
 	type ParserRouteDecision,
 	type ParserRouteRequest,
 	ParserRouter,

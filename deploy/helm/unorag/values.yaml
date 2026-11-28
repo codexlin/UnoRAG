@@ -196,6 +196,17 @@ config:
   contextualRetrievalEnabled: "false"
   contextualRetrievalMaxChunks: "40"
   contextualRetrievalTimeoutMs: "1000"
+  vlmEnabled: "false"
+  vlmModel: ""
+  vlmBaseUrl: ""
+  vlmProviderName: ""
+  vlmEnableThinking: ""
+  vlmTimeoutMs: "15000"
+  vlmMaxFiguresPerRequest: "2"
+  vlmMaxImageBytes: "5242880"
+  ingestFigureCaptionMaxFigures: "20"
+  ingestFigureCaptionTimeoutMs: "15000"
+  ingestFigureCaptionMaxConcurrency: "2"
   retrievalHybridEnabled: "true"
   retrievalRerankAllowed: "true"
   rerankModel: qwen3.7-text-rerank
@@ -203,7 +214,6 @@ config:
   mineruProvider: self_hosted
   mineruSelfHostedUrl: ""
   mineru302BaseUrl: https://api.302.ai
-  externalParserAllowed: "false"
   mineruMode: auto
   mineruVersion: "2.5"
   parserPollIntervalMs: "250"

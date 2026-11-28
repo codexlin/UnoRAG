@@ -20,6 +20,7 @@ import {
 	promptSpanAttributes,
 	StructuredOutputAdapter,
 } from "../../src/core/ai";
+import { VlmFigureCaptioner } from "../../src/core/ingest";
 
 const EXPECTED_DIGESTS = {
 	chat: "9a308977947041d41e74b3c2f9677afc7c569a4c7691fa507f39ad0925cac3a5",
@@ -27,6 +28,8 @@ const EXPECTED_DIGESTS = {
 	rewrite: "515f7cae7e09b2cdeb5dae09eafdebdb8bbdf9b8631d867f1ba1dd6bd604a7da",
 	figure_read:
 		"0eb3627d4cf86fb1bc20aea945f6bad8858c43dda7edcd93643d6161a54065d5",
+	figure_caption:
+		"4201e0857e63908d400fd87158cd400a823fe16e41b18ea08553ce683c51702a",
 	judge: "6144f5644ac97b2d9df04f540a3a306f58b6ee75b928bd1d1aaa9e5cd3aec70c",
 	refusal_review:
 		"5b54ebd0e6c6941028eede4df994d849cad25815a3905aae75dda70c5a2ddf96",
@@ -42,6 +45,7 @@ const EXPECTED_VERSIONS = {
 	router: "1.0.0",
 	rewrite: "2.1.0",
 	figure_read: "1.0.0",
+	figure_caption: "1.0.0",
 	judge: "1.18.0",
 	refusal_review: "1.2.0",
 	conflict: "2.5.0",
@@ -54,6 +58,7 @@ const EXPECTED_NAMES = {
 	router: "unorag.query.router",
 	rewrite: "unorag.query.rewrite",
 	figure_read: "unorag.evidence.figure_read",
+	figure_caption: "unorag.ingest.figure_caption",
 	judge: "unorag.evidence.judge",
 	refusal_review: "unorag.evidence.refusal_review",
 	conflict: "unorag.evidence.conflict",
@@ -70,7 +75,7 @@ async function collect(iterable: AsyncIterable<string>): Promise<string[]> {
 }
 
 test("prompt registry is complete and locks stable names, versions, and digests", () => {
-	assert.equal(PROMPT_KEYS.length, 9);
+	assert.equal(PROMPT_KEYS.length, 10);
 	assert.deepEqual(Object.keys(PROMPT_REGISTRY), [...PROMPT_KEYS]);
 	for (const key of PROMPT_KEYS) {
 		const prompt = getPrompt(key);
@@ -185,6 +190,21 @@ test("runtime adapters use registry instructions and export no prompt text", asy
 		mimeType: "image/png",
 	});
 
+	const figureCaptioner = new VlmFigureCaptioner(model, async (request) => {
+		observed.set("figure_caption", request.instructions);
+		return { text: "柱状图：季度营收同比增长 10%。" };
+	});
+	await figureCaptioner.captionFigure({
+		figureId: "doc:figure:0",
+		documentTitle: "季报",
+		sectionPath: "业绩概览",
+		pageStart: 2,
+		existingCaption: "图 1 营收趋势",
+		imageBytes: Uint8Array.from([0x89, 0x50, 0x4e, 0x47]),
+		mimeType: "image/png",
+		signal: new AbortController().signal,
+	});
+
 	const answer = new AnswerStreamAdapter(model, (request) => {
 		observed.set("chat", request.instructions);
 		return (async function* () {
@@ -208,9 +228,10 @@ test("runtime adapters use registry instructions and export no prompt text", asy
 				"unorag.ai.structured",
 				"unorag.ai.generate",
 				"unorag.ai.figure_read",
+				"unorag.ai.figure_caption",
 			].includes(span.name),
 		);
-	assert.equal(spans.length, 9);
+	assert.equal(spans.length, 10);
 	const reviewSpan = spans.find(
 		(span) =>
 			span.attributes["unorag.ai.structured_kind"] === "conflict_review",

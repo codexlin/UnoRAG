@@ -219,8 +219,6 @@ test("PDF quality routing selects MinerU for complex tables and normalizes scope
 		idempotencyKey: "ingest-1",
 		requestId: "request-1",
 		policy: {
-			deploymentPolicy: "private-preferred",
-			externalParserAllowed: false,
 			parsePreference: "quality",
 			scanHandling: "auto",
 		},
@@ -251,10 +249,46 @@ test("PDF auto routing keeps simple digital files on LiteParse", async () => {
 		idempotencyKey: "ingest-2",
 		requestId: "request-2",
 		policy: {
-			deploymentPolicy: "private-preferred",
-			externalParserAllowed: false,
 			parsePreference: "auto",
 			scanHandling: "auto",
+		},
+	});
+
+	assert.ok(calls.includes("liteparse:submit"));
+	assert.ok(!calls.includes("mineru:submit"));
+});
+
+test("PDF scanHandling disabled keeps complex files on LiteParse", async () => {
+	const calls: string[] = [];
+	const liteParse = provider("liteparse", {
+		tables: false,
+		analysis: {
+			hasTextLayer: true,
+			needsOcr: false,
+			hasTables: true,
+			hasFigures: true,
+			complexityScore: 0.95,
+			warnings: [],
+		},
+		calls,
+	});
+	const minerU = provider("mineru", { tables: true, calls });
+	const parser = new PdfDocumentParser({
+		liteParse,
+		minerU,
+		pollIntervalMs: 1,
+		maxWaitMs: 100,
+	});
+
+	await parser.parse({
+		input: parseInput,
+		libraryId: "library-1",
+		title: "Contract",
+		idempotencyKey: "ingest-disabled-scan",
+		requestId: "request-disabled-scan",
+		policy: {
+			parsePreference: "quality",
+			scanHandling: "disabled",
 		},
 	});
 
@@ -461,8 +495,6 @@ test("PDF parser cancels the provider task when the ingest cohort is cancelled",
 				idempotencyKey: "ingest-cancel",
 				requestId: "request-cancel",
 				policy: {
-					deploymentPolicy: "strict-private",
-					externalParserAllowed: false,
 					parsePreference: "auto",
 					scanHandling: "auto",
 				},
@@ -689,8 +721,6 @@ function parseRequest(idempotencyKey: string) {
 		idempotencyKey,
 		requestId: `request-${idempotencyKey}`,
 		policy: {
-			deploymentPolicy: "strict-private" as const,
-			externalParserAllowed: false,
 			parsePreference: "auto" as const,
 			scanHandling: "auto" as const,
 		},
@@ -712,7 +742,6 @@ function provider(
 		figures: options.tables,
 		boundingBoxes: true,
 		asynchronous: true,
-		externalDataProcessing: false,
 	};
 	return {
 		name,

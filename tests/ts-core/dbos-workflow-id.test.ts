@@ -24,6 +24,7 @@ const input: DocumentIngestJob = {
 		document_profile: "auto",
 		scan_handling: "auto",
 		parse_preference: "auto",
+		figure_caption_enabled: false,
 		ingest_policy_version: 1,
 		queue_class: "local",
 	},

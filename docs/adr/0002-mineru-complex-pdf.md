@@ -102,3 +102,8 @@ Worker 另有：`document_ingest.mineru_pending … provider_task_id=… wait_s=
 
 - **配置边界澄清**：上文 `Deploy-only` 边界的核心目的是隔离**凭据、出域授权、Provider 端点与 Worker 并发上限**（避免终端用户触碰或增加环境变量漂移）。对于非敏感的管理员运营参数（如日预算额度、告警比例、长等待告警阈值），后续实现应优先归入受权限保护的 Workspace/系统管理配置，而非继续膨胀部署环境变量清单。
 - **跨页续表演进**：第 7 条的“禁止仅凭页码拼接”继续保留；对于缺少显式“续表”字样但相邻页列结构完全一致、且续页紧贴页顶无新表头的规范文档，可在新增真实 PDF 黄金集验证后迭代受控合并规则。
+
+## 2026-11-29 清理注记（ADR-0010 对齐）
+
+- **应用层出域门禁已由 [ADR-0010](./0010-deployment-owned-network-boundaries.md) 替代**：网络隔离与数据驻留由部署端点配置和基础设施出口策略决定，运行时已移除 `EXTERNAL_PARSER_ALLOWED` 与知识库级 `parse_preference=local_only`。`parse_preference` 仅保留纯质量意图（`auto` / `quality`，历史 `local_only` 值读时平滑投影为 `auto`）；`MINERU_API_KEY` 的 worker-only 凭据隔离、302 结果下载域名白名单及不转发 Bearer Token 的安全约束继续保留。
+- **302 成本预算计划项归档**：上文「Ops：302 可观测性与成本（计划项）」中的 `MINERU_302_COST_PER_PAGE`、`MINERU_302_DAILY_BUDGET`、`MINERU_302_BUDGET_WARN_RATIO`、`MINERU_302_LONG_PENDING_S` 及 `mineru.302.*` 细粒度事件从未落地，不作为现行运行时契约；实际解析观测事件为 `parser.provider.attempt` 与 `parser.budget.exhausted`。

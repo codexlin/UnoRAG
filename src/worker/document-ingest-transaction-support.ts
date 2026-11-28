@@ -64,6 +64,7 @@ function samePayload(persisted: unknown, input: DocumentIngestJob): boolean {
 		actual.document_profile === expected.document_profile &&
 		actual.scan_handling === expected.scan_handling &&
 		actual.parse_preference === expected.parse_preference &&
+		actual.figure_caption_enabled === expected.figure_caption_enabled &&
 		actual.ingest_policy_version === expected.ingest_policy_version &&
 		actual.queue_class === expected.queue_class &&
 		actual.retry_of_job_id === expected.retry_of_job_id

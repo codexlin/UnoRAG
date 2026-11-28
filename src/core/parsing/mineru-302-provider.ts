@@ -48,7 +48,6 @@ export class MinerU302Provider
 		figures: true,
 		boundingBoxes: true,
 		asynchronous: true,
-		externalDataProcessing: true,
 	};
 	private readonly parseMethod: "auto" | "ocr" | "txt";
 	private readonly uploadPath: string;
@@ -93,13 +92,6 @@ export class MinerU302Provider
 		input: ParseInput,
 		options: DurableParseOptions,
 	): Promise<ParseSubmission> {
-		if (!options.externalParserAllowed) {
-			throw providerError(
-				"external_parser_forbidden",
-				"302.AI MinerU requires explicit external parser permission",
-				false,
-			);
-		}
 		const form = new FormData();
 		form.append(
 			"file",
@@ -301,7 +293,6 @@ export class MinerU302Provider
 			metrics: {
 				...metrics,
 				provider: "302ai",
-				external_data_processing: true,
 			},
 		});
 		return {

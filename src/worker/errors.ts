@@ -104,18 +104,33 @@ export function classifyWorkerError(error: unknown): WorkerErrorClassification {
 		};
 	}
 
+	const errorName =
+		error &&
+		typeof error === "object" &&
+		"name" in error &&
+		typeof error.name === "string"
+			? error.name
+			: "";
 	const message = safeMessage(error);
 	const normalized = message.toLowerCase();
-	if (
-		normalized.includes("abort") ||
-		normalized.includes("cancelled") ||
-		normalized.includes("canceled")
-	) {
+	if (normalized.includes("cancelled") || normalized.includes("canceled")) {
 		return {
 			category: "cancelled",
 			code: "job_cancelled",
 			message,
 			retryable: false,
+		};
+	}
+	if (
+		errorName === "AbortError" ||
+		errorName === "TimeoutError" ||
+		normalized.includes("abort")
+	) {
+		return {
+			category: "transient",
+			code: "dependency_timeout",
+			message,
+			retryable: true,
 		};
 	}
 	if (

@@ -41,7 +41,6 @@ const DOCUMENT_PROFILE_LABELS: Record<string, Copy> = {
 const PARSE_PREFERENCE_LABELS: Record<string, Copy> = {
 	auto: ["自动", "Auto"],
 	quality: ["高质量", "High quality"],
-	local_only: ["本地", "Local only"],
 };
 
 type LibraryWorkspaceHeaderProps = {
@@ -113,6 +112,11 @@ export function LibraryWorkspaceHeader({
 							{parser ? t(...parser) : library.parse_preference}{" "}
 							{t("解析", "Parsing")}
 						</span>
+						{library.figure_caption_enabled ? (
+							<span className="meta-chip">
+								{t("图表视觉索引", "Visual figure indexing")}
+							</span>
+						) : null}
 						{library.requires_reindex ? (
 							<span className="meta-chip border-survey/35 bg-warning text-warning-foreground">
 								{t("需要重索引", "Reindex required")}

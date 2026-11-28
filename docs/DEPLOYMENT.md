@@ -238,7 +238,7 @@ LLM_API_KEY=sk-your-provider-key
 UnoRAG 检测到 Ollama（`:11434` / `ollama`）或 `bge-m3` 时会自动：
 - 省略 OpenAI `/v1/embeddings` 请求体中的 `dimensions` 字段（避免 Ollama/非 MRL 模型参数报错），但仍严格校验返回向量长度为 `1024`；
 - 将 Qdrant 集合契约自动切换为纯 Dense（不要求 `sparse_v1`），检索链路以纯 Dense 无告警运行；
-- 结合默认本地 LiteParse + 预装 Tesseract OCR 与 `EXTERNAL_PARSER_ALLOWED=false`，实现 **100% 零业务数据出域**。
+- 结合默认本地 LiteParse + 预装 Tesseract OCR 与内网模型端点，由部署配置与网络边界实现 **100% 全内网闭环**。
 
 先在宿主机或内网机器拉取模型并确保 Ollama 监听 `0.0.0.0:11434`（例如 `ollama pull qwen2.5:14b && ollama pull bge-m3`）：
 
@@ -251,11 +251,10 @@ EMBEDDING_DIM=1024
 ```
 
 ```dotenv
-# deploy/config/runtime.advanced.env（默认即可，可按需显式确认零出域）
+# deploy/config/runtime.advanced.env（默认即可）
 EMBEDDING_PROTOCOL=auto
 EMBEDDING_SEND_DIMENSIONS=auto
 MINERU_PROVIDER=self_hosted
-EXTERNAL_PARSER_ALLOWED=false
 ```
 
 ```dotenv
@@ -308,7 +307,6 @@ RERANK_MODEL=Qwen/Qwen3-Reranker-8B
 TS_RETRIEVAL_RERANK_ALLOWED=true
 MINERU_PROVIDER=self_hosted
 MINERU_SELF_HOSTED_URL=http://host.docker.internal:6006
-EXTERNAL_PARSER_ALLOWED=false
 ```
 
 ```dotenv
@@ -383,21 +381,21 @@ Embedding、Judge、Rerank 与 VLM 均可在 `runtime.advanced.env` 中配置独
 - **空实例**：在入库首份文档前切换维度，直接改 `EMBEDDING_DIM` 并重建容器即可。
 - **已有生效文档的实例**：不能在同一 Qdrant 集合内混用不同维度，否则 `/api/rag/health/ready` 会报告 `embedding_dimension_mismatch`。
   请在 `runtime.advanced.env` 将 `QDRANT_COLLECTION` 改为新集合名并重新索引文档。
-- **纯本地零外网模式**：将模型端点全部指向本机/内网服务，同时保持 `MINERU_PROVIDER=self_hosted`、`EXTERNAL_PARSER_ALLOWED=false`。
+- **纯本地零外网模式**：将模型与解析器端点全部指向本机/内网服务（保持 `MINERU_PROVIDER=self_hosted`），由宿主机/VPC 防火墙管理出口策略。
   `MINERU_SELF_HOSTED_URL` 留空时默认使用 Worker 内置 LiteParse + 预装 Tesseract OCR；如需高精度 PDF 解析，可指向内网或宿主机自托管
   MinerU（如 `MINERU_SELF_HOSTED_URL=http://host.docker.internal:6006`）。
 
-#### 数据出域边界矩阵
+#### 外部依赖与内网替代矩阵
 
-私有化安全评审可直接核对以下各能力的数据出域范围与内网替代方案：
+私有化部署评审可直接核对以下各能力的服务端点与内网替代方案（网络隔离边界由部署端点与防火墙/VPC 策略统一控制，见 [ADR-0010](./adr/0010-deployment-owned-network-boundaries.md)）：
 
-| 能力模块 | 发送的业务载荷 | 默认出域行为 | 全内网零出域替代 |
+| 能力模块 | 发送的业务载荷 | 端点与开关行为 | 全内网替代 |
 |---|---|---|---|
 | **Chat / Judge** | 用户问题、授权召回片段、压缩后多轮上下文 | 发往 `LLM_BASE_URL` / `JUDGE_BASE_URL` | 内网 vLLM / SGLang / Ollama |
 | **Embedding** | 文档切分正文（入库）与查询词（检索） | 发往 `EMBEDDING_BASE_URL`（默认继承主网关） | 内网 vLLM / Ollama / TEI（如 `bge-m3`） |
-| **Rerank** | 用户问题与授权候选片段文本 | 仅主网关为 DashScope 时继承 DashScope；其他网关默认 `disabled` 不出域 | 内网 vLLM / Xinference（如 `Qwen3-Reranker-8B`）或设 `TS_RETRIEVAL_RERANK_ALLOWED=false` |
-| **VLM 图表读取** | 授权 PDF 图表裁剪图与图注 | 默认关闭（`VLM_ENABLED=false`） | 保持关闭，或指向内网多模态 vLLM |
-| **PDF 解析（Parser）** | 原始 PDF 文件 | 默认本地 LiteParse + Tesseract（零出域）；302.AI 需显式 `EXTERNAL_PARSER_ALLOWED=true` | 保持默认 LiteParse 或内网自托管 MinerU |
+| **Rerank** | 用户问题与授权候选片段文本 | 仅主网关为 DashScope 时继承 DashScope；其他网关默认 `disabled` | 内网 vLLM / Xinference（如 `Qwen3-Reranker-8B`）或设 `TS_RETRIEVAL_RERANK_ALLOWED=false` |
+| **VLM（问答读图 / 入库图表视觉索引）** | 授权 PDF 图表裁剪图与图注 | 问答读图默认关闭（`VLM_ENABLED=false`）；知识库级入库图表视觉索引默认关闭，开启后由 Worker 使用部署 `VLM_MODEL` 生成仅用于检索的摘要 | 保持关闭，或指向内网多模态 vLLM |
+| **PDF 解析（Parser）** | 原始 PDF 文件 | 默认本地 LiteParse + Tesseract；配置 `MINERU_SELF_HOSTED_URL` 或 `MINERU_PROVIDER=302ai` + `MINERU_API_KEY` 即启用对应 MinerU | 保持默认 LiteParse 或内网自托管 MinerU |
 | **对象存储** | 原始文档与裁剪图 | 默认 `local` 本地卷（零出域） | 保持 `DOCUMENT_STORAGE_DRIVER=local` 或内网私有对象存储 |
 | **账号/告警邮件** | 邮箱、一次性登录/重置链接或 metadata-only 告警 | 默认关闭（`EMAIL_PROVIDER=none`） | 保持关闭，通过管理员复制邀请链接 |
 | **OTel / Langfuse** | 严格 `metadata-only` 指标与 Trace（不含问题、回答、chunk 正文或凭据） | 默认关闭（`OTEL_SDK_DISABLED=true`） | 保持关闭，或仅启用内网 Ops Stack（不配 Langfuse Cloud） |
@@ -434,17 +432,15 @@ MINERU_SELF_HOSTED_URL=http://mineru:6006
 MINERU_TRANSPORT=sync
 ```
 
-MinerU 地址应位于客户批准的信任边界内。选择 302.AI 会把文档上传到客户网络之外，必须
-同时开启外部处理开关，且 API Key 只能进入 Worker Secret：
+使用 302.AI 云解析时，在 `runtime.advanced.env` 选择 `302ai` 并将 `MINERU_API_KEY` 仅放入 Worker Secret：
 
 ```dotenv
 MINERU_PROVIDER=302ai
 MINERU_302_BASE_URL=https://api.302.ai
-EXTERNAL_PARSER_ALLOWED=true
 MINERU_API_KEY=...
 ```
 
-`local_only` 文库策略始终禁止云端解析。外部处理开关关闭时，路由器不得选择 302.AI。
+网络隔离边界由部署端点选择和基础设施出口策略决定（见 [ADR-0010](./adr/0010-deployment-owned-network-boundaries.md)）；`MINERU_API_KEY` 仅注入 Worker，结果下载严格校验允许域名且不转发鉴权头。
 
 部署管理员可通过 `PARSER_POLL_INTERVAL_MS`、`PARSER_MAX_WAIT_MS` 和逗号分隔的
 `PARSER_RETRY_BACKOFF_MS` 调整解析任务轮询、总等待时间与瞬时故障退避。submit 重试复用同一

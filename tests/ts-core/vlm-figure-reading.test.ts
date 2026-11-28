@@ -323,7 +323,7 @@ test("NativeAskRuntime triggers bounded on-demand VLM reading on visual intent w
 	assert.match(answerContext, /18\.4 亿元/);
 });
 
-test("NativeAskRuntime triggers VLM fallback on judge refusal and degrades gracefully when disabled or local_only or timed out", async () => {
+test("NativeAskRuntime triggers VLM fallback on judge refusal and degrades gracefully when acl_denied or timed out", async () => {
 	const { createNativeAskRuntime } = await runtimeModule;
 	const figureCitation = makeFigureCitation(0);
 
@@ -390,9 +390,9 @@ test("NativeAskRuntime triggers VLM fallback on judge refusal and degrades grace
 	assert.equal(rescueRes.action, "generate");
 	assert.equal(rescueRes.vlm_figures_read, 1);
 
-	// 2. Local-only policy blocks sending bytes to VLM cleanly and degrades to caption-only.
-	let vlmCalledForLocalOnly = false;
-	const localOnlyRuntime = createNativeAskRuntime({
+	// 2. ACL denial blocks sending bytes to VLM cleanly and degrades to caption-only.
+	let vlmCalledForDenied = false;
+	const deniedRuntime = createNativeAskRuntime({
 		identity,
 		libraryId: "rag-lib-1",
 		policy: NativeAskPolicySchema.parse({}),
@@ -413,14 +413,14 @@ test("NativeAskRuntime triggers VLM fallback on judge refusal and degrades grace
 				yield "refused";
 			}),
 			figureReader: new FigureReaderAdapter(model, async () => {
-				vlmCalledForLocalOnly = true;
+				vlmCalledForDenied = true;
 				return { text: "should never run" };
 			}),
-			loadFigureAsset: async () => ({ status: "local_only_policy" }),
+			loadFigureAsset: async () => ({ status: "acl_denied" }),
 		},
 	});
-	const localRes = await (
-		localOnlyRuntime as unknown as { context(): AskGraphContext }
+	const deniedRes = await (
+		deniedRuntime as unknown as { context(): AskGraphContext }
 	)
 		.context()
 		.judge.judge(
@@ -429,9 +429,9 @@ test("NativeAskRuntime triggers VLM fallback on judge refusal and degrades grace
 				citations: [figureCitation],
 			}),
 		);
-	assert.equal(vlmCalledForLocalOnly, false);
-	assert.equal(localRes.action, "refuse");
-	assert.equal(localRes.vlm_degraded_reason, "local_only_policy");
+	assert.equal(vlmCalledForDenied, false);
+	assert.equal(deniedRes.action, "refuse");
+	assert.equal(deniedRes.vlm_degraded_reason, "acl_denied");
 
 	// 3. Timeout degrades cleanly instead of failing the Ask turn.
 	const timeoutRuntime = createNativeAskRuntime({

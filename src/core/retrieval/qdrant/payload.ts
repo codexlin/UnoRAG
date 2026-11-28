@@ -22,6 +22,7 @@ const StoredQdrantPayloadSchema = z
 		text: z.string(),
 		body: z.string().nullable().optional(),
 		contextual_prefix: z.string().max(240).optional(),
+		figure_caption: z.string().max(600).optional(),
 		document_version_id: z.string().trim().min(1),
 		generation_id: z.string().trim().min(1).nullable().optional(),
 		tenant_id: z.string().trim().min(1),

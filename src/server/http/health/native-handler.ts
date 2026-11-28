@@ -12,6 +12,7 @@ import {
 } from "@/core/ai/model-environment";
 import {
 	aiConfigFromEnv,
+	hasIngestFigureCaptionConfig,
 	judgeAiConfigFromEnv,
 	vlmAiConfigFromEnv,
 } from "@/core/ai/provider-registry";
@@ -117,6 +118,9 @@ async function buildHealthResponse(
 			metadata_ok: metadataOk,
 			live_ready: metadataOk,
 			ask_ready: askReady,
+			ingest_figure_caption_available: hasIngestFigureCaptionConfig(
+				process.env,
+			),
 			reasons,
 			...(contractError
 				? { recovery: contractError.recovery }

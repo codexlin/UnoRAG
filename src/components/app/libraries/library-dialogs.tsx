@@ -35,6 +35,7 @@ import {
 	SelectTrigger,
 	SelectValue,
 } from "@/components/ui/select";
+import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import type { ApiDocument, ApiLibrary } from "@/lib/api";
 import { useInterfaceText } from "@/lib/i18n/provider";
@@ -45,6 +46,7 @@ export type LibraryEditorForm = {
 	documentProfile: string;
 	scanHandling: string;
 	parsePreference: string;
+	figureCaptionEnabled: boolean;
 	advancedOpen: boolean;
 };
 
@@ -53,6 +55,7 @@ type LibraryEditorDialogProps = {
 	mode: "create" | "edit";
 	editingLibrary: ApiLibrary | null;
 	form: LibraryEditorForm;
+	figureCaptionAvailable?: boolean;
 	error: string | null;
 	saving: boolean;
 	deleting: boolean;
@@ -67,6 +70,7 @@ export function LibraryEditorDialog({
 	mode,
 	editingLibrary,
 	form,
+	figureCaptionAvailable,
 	error,
 	saving,
 	deleting,
@@ -89,10 +93,6 @@ export function LibraryEditorDialog({
 		{
 			value: "quality",
 			label: t("强制高质量解析", "Prefer high-quality parsing"),
-		},
-		{
-			value: "local_only",
-			label: t("严格不出域（仅本地）", "Local only (no external processing)"),
 		},
 	];
 	const scanOptions = [
@@ -205,6 +205,54 @@ export function LibraryEditorDialog({
 							</p>
 						) : null}
 					</div>
+					<div className="grid gap-1.5">
+						<div className="flex min-h-11 items-center justify-between gap-3">
+							<div className="flex min-w-0 items-center gap-1">
+								<Label
+									htmlFor="library-figure-caption-enabled"
+									className="cursor-pointer"
+								>
+									{t("图表视觉索引", "Visual figure indexing")}
+								</Label>
+								<HelpTip
+									label={t("图表视觉索引说明", "About visual figure indexing")}
+								>
+									{t(
+										"开启后，文档入库时会调用部署配置的视觉模型为 PDF 裁切图表生成检索摘要，用于提升图表问答的召回与排序；原文与引用内容保持不变，会增加入库耗时与模型开销。",
+										"When enabled, document ingest uses the deployment VLM to generate search-only summaries for cropped PDF figures, improving chart recall and ranking. Original text and citations remain unchanged; ingest time and model cost increase.",
+									)}
+								</HelpTip>
+							</div>
+							<Switch
+								id="library-figure-caption-enabled"
+								checked={form.figureCaptionEnabled}
+								disabled={disabled}
+								onCheckedChange={(checked) =>
+									onFormChange({ figureCaptionEnabled: checked })
+								}
+							/>
+						</div>
+						{form.figureCaptionEnabled && figureCaptionAvailable === false ? (
+							<p className="text-sm leading-relaxed text-muted-foreground">
+								{t(
+									"当前部署尚未配置视觉模型（VLM_MODEL），保存后新文档将自动跳过视觉索引。",
+									"No deployment VLM (VLM_MODEL) is configured yet; new uploads will skip visual figure indexing until it is configured.",
+								)}
+							</p>
+						) : null}
+						{mode === "edit" &&
+						editingLibrary &&
+						form.figureCaptionEnabled !==
+							Boolean(editingLibrary.figure_caption_enabled) &&
+						(editingLibrary.doc_count ?? 0) > 0 ? (
+							<p className="text-sm leading-relaxed text-warning-foreground">
+								{t(
+									"已有文档不会自动重索引；新上传或手动重索引将按新设置处理。",
+									"New uploads and manual reindexes use the updated setting. Existing documents are not reindexed automatically.",
+								)}
+							</p>
+						) : null}
+					</div>
 					<Collapsible
 						className="grid gap-1.5"
 						open={form.advancedOpen}
@@ -240,8 +288,8 @@ export function LibraryEditorDialog({
 									</Label>
 									<HelpTip label={t("解析质量说明", "About parsing quality")}>
 										{t(
-											"高质量解析在部署允许时优先使用增强解析；部署禁止出域时，回退本地并显示降级原因。严格不出域禁用本库的增强及外部解析。",
-											"High quality uses enhanced parsing when allowed. Deployments that prevent external processing fall back to local parsing and record the reason. Local only disables enhanced and external parsing for this library.",
+											"自动识别根据 PDF 复杂度按需调用部署配置的增强解析器；强制高质量解析优先使用已配置的增强解析器（如 MinerU）。",
+											"Auto detect uses the configured enhanced parser when PDF layout is complex. High quality always prefers the configured enhanced parser (such as MinerU).",
 										)}
 									</HelpTip>
 								</div>
@@ -274,14 +322,6 @@ export function LibraryEditorDialog({
 										</SelectGroup>
 									</SelectContent>
 								</Select>
-								{form.parsePreference !== "local_only" ? (
-									<p className="text-sm text-muted-foreground">
-										{t(
-											"可能调用部署允许的外部解析服务。",
-											"May use an external parser allowed by the deployment.",
-										)}
-									</p>
-								) : null}
 							</div>
 							<div className="grid gap-1.5">
 								<div className="flex items-center gap-1">
