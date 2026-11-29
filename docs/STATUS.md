@@ -1,6 +1,6 @@
 # UnoRAG 当前状态
 
-> 更新日期：2026-11-27。本文只维护当前成熟度、已知限制和下一步；架构细节见 [ARCHITECTURE](./ARCHITECTURE.md)，逐版结果见 [验收索引](./evidence/README.md)。
+> 更新日期：2026-11-29。本文只维护当前成熟度、已知限制和下一步；架构细节见 [ARCHITECTURE](./ARCHITECTURE.md)，逐版结果见 [验收索引](./evidence/README.md)。
 
 ## 当前结论
 
@@ -10,7 +10,7 @@ UnoRAG 是 Apache-2.0 开源、TypeScript-only 的企业级高可信私有知识
 不是对任意客户环境的 production-ready 或安全认证。默认一位客户一套独立实例，
 Workspace 用于企业内部治理，不是公网共享多租户 SaaS。
 
-- **最新发布版本**：[v0.4.13](https://github.com/codexlin/UnoRAG/releases/tag/v0.4.13)（各 `v0.4.x` 演进与 CI/开发机回归见下方逐版记录；参考实例部署状态以审批发布记录为准）。
+- **最新发布版本**：[v0.5.0](https://github.com/codexlin/UnoRAG/releases/tag/v0.5.0)（各 `v0.4.x` / `v0.5.x` 演进与 CI/开发机回归见下方逐版记录；参考实例部署状态以审批发布记录为准）。
 - **最近完成全套签名镜像验收基线**：[v0.3.5](https://github.com/codexlin/UnoRAG/releases/tag/v0.3.5)（[v0.3.5 发布验收](./evidence/2026-11-20-v0.3.5-release.md)，三轮质量 **126/126**、多轮 **9/9**、浏览器 **300/300**，签名镜像完成新装、回滚和恢复验证；这不是实时巡检结果，且 `v0.4.x` 尚未替换该全套验收报告）。
 部署保留既有生效文档版本，并已逐步补充 Qdrant 服务端混合检索、统一自动精排、Owner 在线模型管理、极薄双语路由、选择性冲突核验及 COS 对象字节级容灾备份。
 后续源码或文档提交不会自动改变已部署版本。邮件策略仍在应用内配置，传输凭据只在服务器私有配置。
@@ -110,9 +110,14 @@ Workspace 用于企业内部治理，不是公网共享多租户 SaaS。
 - **离线评测彻底移除 `diskcache` 并关闭 `#202`（#346）**：通过 `scripts/evaluation/pyproject.toml` 的 `[tool.uv].exclude-dependencies = ["diskcache"]` 将传递依赖 `diskcache v5.6.3`（CVE-2025-69872）彻底移出 `scripts/evaluation/uv.lock`，并在 `ragas_offline.py` 导入前注入 fail-closed 桩模块；`ci/offline-evaluation` 16/16 单测 26 秒全绿，Issue `#202` 已正式关闭。
 - **验证结果（未替代 `linux/amd64` 独立候选环境的签名镜像全量发布验收）**：PR #346 CI 6/6 全绿（含 `ci/web`、`ci/docker-build`、`ci/offline-evaluation`、`ci/secrets`），新增 `tests/cos-object-backup.test.mjs`（5/5 PASS）与 `tests/deploy-automation.test.mjs`（6/6 PASS）；同步在真实 DashScope 实测 `JUDGE_MODEL=qwen-flash` 冲突控制套件仅 21/26 FAIL（漏判 `explicit-precedence` / `explicit-clause`），确认保持 `qwen-plus` 默认 Judge 守住 26/26 冲突红线。
 
-### `v0.4.13` 归档未关联文库与历史删库筛选代理修复
+### `v0.5.0` 原生神经稀疏与 Ollama `bge-m3`、按需图表视觉索引、ADR-0010 边界收口与归档代理修复（`#353`, `#354`, `#355`, `#356`）
 
-- **修复 `/api/rag/v1/threads` 代理层误拦 `library_id=__unlinked__` / `all` / 历史已删文库筛选**：在 `src/lib/server/rag-permissions.mjs` 新增 `requiresAuthorizedLibraryPrecheck` 并在 `src/lib/server/rag-proxy.ts` 仅对 `GET`/`HEAD /v1/threads` 跳过活跃文库预检（`ConversationRepository` 仍严格按 `organization_id + workspace_id + owner_principal_id` 隔离），同时保持 `POST /v1/threads`、`/v1/retrieve`、`/v1/ask` 与文档下载的 fail-closed `404` 校验，并补齐单测与真实 PostgreSQL `proxyRagRequest` 集成测试。
+- **说明**：`#353` 曾将 `package.json` 预升级为 `0.4.13`，但未独立打 tag 或发布镜像与 GitHub Release；本版将 `#353`–`#356` 统一作为次版本 `v0.5.0` 发布。
+- **原生神经稀疏（`sparse_v1`）、Qwen3.8/Qwen3.7 默认栈与 Ollama `bge-m3` 私有模式（#354, #355, [ADR-0009](./adr/0009-provider-sparse-and-ollama-bge.md)）**：移除手工 UTF-8 FNV-1a `lexical_v1` 稀疏编码器与离线回填脚本，引入 `DashScopeNativeEmbeddingProvider`（单次请求返回 1024d MRL Dense + 神经稀疏向量写入 Qdrant `sparse_v1 (modifier: "none")`），并为 Ollama `bge-m3` 私有化部署自动切换纯 Dense 集合与检索链路；默认云端模型升级为 `qwen3.8-flash`（DashScope 默认 `enable_thinking: false`）、`qwen3.7-text-embedding` 与 `qwen3.7-text-rerank`，并在跨编码器精排后对同谱系已授权 `figure` 伴随块保留独立底线。
+- **知识库级按需图表视觉索引（`figure_caption_enabled`，#356）**：新增迁移 `0039_figure_caption_enabled.sql`（`app.libraries` 默认 `false` 与 `app.document_versions` 快照，接入过期重索引检测与审计）；`dbos-worker` 仅通过部署级 `VLM_*` 环境变量（保持 `unorag_worker_login` 对 `app.organization_model_settings` 零权限隔离）执行有界容错入库图表描述（并发池、单图超时、20 图上限、3 次连续失败熔断与协作取消）；生成描述（`<= 600` 字）严格隔离于 `embed_text` 与检索期 Qdrant `figure_caption` 字段，绝不写入 `InternalCitation.body` / `text` / `snippet`。
+- **部署侧网络边界收口与 ADR 体系清理（#356, [ADR-0010](./adr/0010-deployment-owned-network-boundaries.md)）**：退役 `EXTERNAL_PARSER_ALLOWED`、`ParserDeploymentPolicy`、`parse_preference="local_only"` 与 Ask `local_only_policy` VLM 拦截（历史 `local_only` 读取时平滑归一为 `auto`，新写入返回 HTTP `400`，Compose `init-config.sh` 自动清理退役变量），保留凭据最小权限、SSRF 白名单与无凭据下载；将已替代的 ADR-0008 归档至 [ADR 索引历史表](./adr/README.md#历史决策)（提交 `d21c91c`）。
+- **Worker Qdrant 批量写超时与归档代理修复（#353, #356）**：`dbos-worker` 写 Qdrant 默认底线提升至 30s（`QDRANT_WRITE_TIMEOUT_MS`）且 `AbortError`/`TimeoutError` 归类为可重试瞬态 `dependency_timeout` 而非 `job_cancelled`；修复 `/api/rag/v1/threads` 代理层误拦 `library_id=__unlinked__` / `all` / 历史已删文库筛选并补齐真实 PG 集成测试。
+- **验证结果（未替代 `linux/amd64` 独立候选环境的签名镜像全量发布验收）**：PR #353–#356 全部 6/6 CI 全绿（含 `pnpm test:fast` 275 JS + 1,408 TS-core、`pnpm test:integration` 198/198、Helm 契约与 Playwright E2E）；Mac mini 清库真实端到端联调（迁移 `0039` + `verify-runtime-roles.sql` + 无 `EXTERNAL_PARSER_ALLOWED` 运行 `MINERU_PROVIDER=302ai`）中，基线 `pnpm eval:live` **42/42 PASS**（36/36 正例、6/6 拒答、Fact Coverage / Recall@K / MRR / Citation Precision 均为 100%），开启 `figure_caption_enabled=true` 对 `mixed-charts.pdf` 真实 VLM 生成 `4/4` 图表描述且检索/问答引用零泄露，删库后 `pnpm lifecycle:check` 9/9 归零。
 
 ### `v0.4.12` 撤权一致性、解析器内存/脱敏加固、服务端分页与基础镜像安全补丁（`#348`, `#349`, `#350`）
 
