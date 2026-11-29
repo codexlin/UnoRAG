@@ -5,32 +5,35 @@ results remain in [`docs/evidence/`](./docs/evidence/).
 
 ## [Unreleased]
 
-- **Provider-native neural sparse (`sparse_v1`), Qwen3.7 defaults, and Ollama `bge-m3` private mode ([ADR-0009](./docs/adr/0009-provider-sparse-and-ollama-bge.md), supersedes ADR-0008)**:
+## [0.5.0] - 2026-11-29
+
+Promotes the unreleased `0.4.13` conversation archive proxy fix (#353) together with ADR-0009 neural sparse / Ollama `bge-m3` support (#354), Qwen3.8 defaults and reranked figure companion retention (#355), opt-in library visual figure indexing, ADR-0010 network boundary cleanup, and worker Qdrant write resilience (#356).
+
+- **Provider-native neural sparse (`sparse_v1`), Qwen3.8/Qwen3.7 defaults, and Ollama `bge-m3` private mode (#354, #355, [ADR-0009](./docs/adr/0009-provider-sparse-and-ollama-bge.md), supersedes ADR-0008)**:
   - Remove the hand-written UTF-8 FNV-1a `lexical_v1` sparse encoder (`src/core/retrieval/hybrid/sparse-vector.ts`) and offline backfill script (`scripts/qdrant-backfill-sparse.ts`).
   - Add `DashScopeNativeEmbeddingProvider` (auto-selected via `EMBEDDING_PROTOCOL=auto` for DashScope `qwen3.7-text-embedding` / `text-embedding-v3|v4`), calling `/api/v1/services/embeddings/text-embedding/text-embedding` with `output_type: "dense&sparse"` and asymmetric `text_type: "document" | "query"` to retrieve both 1024d MRL dense and learned neural sparse vectors in one request.
   - Switch Qdrant neural sparse schema to `sparse_v1` with `modifier: "none"` (preventing double IDF weighting on neural sparse outputs and failing closed on legacy `lexical_v1` or `modifier: "idf"` collections).
   - Adapt `OpenAICompatibleEmbeddingProvider`, `QdrantCollectionManager`, health probes, and retrieval runtime for **Ollama + `bge-m3`** private deployments: automatically omit `dimensions` for Ollama / fixed-dimension local models (`EMBEDDING_SEND_DIMENSIONS=auto`) while strictly validating returned vector length against `EMBEDDING_DIM`, create/accept dense-only Qdrant collections (`expectSparse: false`), and run pure dense retrieval cleanly without fallback errors.
   - Update default cloud models to `CHAT_MODEL=qwen3.8-flash`, `EMBEDDING_MODEL=qwen3.7-text-embedding`, and `RERANK_MODEL=qwen3.7-text-rerank`, injecting `enable_thinking: false` by default only on DashScope chat/judge/VLM requests and connection probes (`AI_ENABLE_THINKING` / `JUDGE_ENABLE_THINKING` overrideable; never sent to non-DashScope endpoints).
   - Preserve authorized lineage-linked `figure` companions of passing anchor chunks after cross-encoder reranking when pre-rerank `dense_score >= threshold` and rerank score meets the `0.5 * threshold` companion floor, across both `DefaultRetrievalService` (including trace inspection) and `NativeAskRuntime.adjudicate()`, while keeping the standalone text evidence threshold (`0.4` balanced) unchanged for refusal safety.
-- **Opt-in library visual figure indexing (`figure_caption_enabled`)**:
+- **Opt-in library visual figure indexing (`figure_caption_enabled`) (#356)**:
   - Add migration `0039_figure_caption_enabled.sql` adding `figure_caption_enabled` (`boolean DEFAULT false NOT NULL`) to `app.libraries` and a snapshotted `figure_caption_enabled` (`boolean`) column on `app.document_versions` (participating in `requires_reindex` staleness detection, audit logs, and immutable `document.ingest` job payloads).
   - Add bounded, fail-open ingest-time VLM figure captioning (`src/core/ingest/figure-caption.ts`, versioned prompt `unorag.ingest.figure_caption@1.0.0`) on `dbos-worker` driven purely by deployment `VLM_*` environment variables (keeping `unorag_worker_login` strictly isolated from `app.organization_model_settings`), with concurrency pool, per-figure timeout, 20-figure cap, 3-consecutive-failure circuit breaker, cooperative job cancellation checks, and metadata-only `parser_report.metrics.figure_captioning` counters.
   - Isolate generated captions (`<= 600` chars) strictly to `embed_text` (`dense` + `sparse_v1`) and the retrieval-only `figure_caption` Qdrant payload field (used in cross-encoder reranking and lexical scoring, excluded from overlap deduplication and never copied into `InternalCitation.body`, `text`, or `snippet`).
   - Add a **Visual figure indexing / 图表视觉索引** Base UI switch to the library create/edit dialog, header chip badge when enabled, `/api/rag/health` `ingest_figure_caption_available` probe, and Compose/Helm worker VLM environment bindings.
-- **Deployment-owned network boundaries and ADR cleanup ([ADR-0010](./docs/adr/0010-deployment-owned-network-boundaries.md))**:
+- **Deployment-owned network boundaries and ADR cleanup (#356, [ADR-0010](./docs/adr/0010-deployment-owned-network-boundaries.md))**:
   - Retire `EXTERNAL_PARSER_ALLOWED`, `ParserDeploymentPolicy`, `parse_preference="local_only"`, and Ask `local_only_policy` VLM gating; operators control data residency through configured provider endpoints, VPC/firewall egress rules, and credentials rather than duplicate in-app switches, while preserving credential isolation (`unorag_worker_login`), SSRF/host allow-lists, and no-credential result downloads.
   - Keep read-side compatibility by projecting legacy `parse_preference="local_only"` rows and jobs to `"auto"`, while rejecting new API writes of `"local_only"` with HTTP `400` and retiring `EXTERNAL_PARSER_ALLOWED` automatically during Compose `init-config.sh` upgrades.
   - Archive superseded ADR-0008 out of `docs/adr/` into the `docs/adr/README.md` history table (commit `d21c91c`) and calibrate status notes across ADR-0002, ADR-0003, and ADR-0005.
-- **Worker Qdrant bulk-write timeout and transient abort classification**:
+- **Worker Qdrant bulk-write timeout and transient abort classification (#356)**:
   - Give `dbos-worker` Qdrant writes a 30s default floor (`QDRANT_WRITE_TIMEOUT_MS`, falling back to `max(QDRANT_TIMEOUT_MS, 30000)`) while keeping Web query/health probes at `QDRANT_TIMEOUT_MS` (5s), and classify HTTP client `AbortError` / `TimeoutError` aborts in `classifyWorkerError` as retryable `dependency_timeout` rather than permanent `job_cancelled`.
+- **Conversation Archive unlinked and historical-library proxy filtering (#353)**:
+  - Skip active-library `findAuthorizedLibrary` precheck exclusively on `GET`/`HEAD /api/rag/v1/threads` in `src/lib/server/rag-proxy.ts` (via `requiresAuthorizedLibraryPrecheck` in `src/lib/server/rag-permissions.mjs`), allowing `library_id=__unlinked__`, `library_id=all`, and archived threads belonging to deleted libraries to reach `handleNativeConversationRequest` while keeping `POST /v1/threads`, `/v1/retrieve`, `/v1/ask`, and document download routes fail-closed (`404`).
 - **Upgrade note**: Apply migration `0039` (`drizzle/0039_figure_caption_enabled.sql`). Remove `EXTERNAL_PARSER_ALLOWED` from custom environment files (`init-config.sh` cleans it automatically for Compose); legacy `parse_preference="local_only"` rows normalize transparently to `"auto"` without a data migration. Migrating an existing ADR-0008 (`lexical_v1`) deployment to `qwen3.7-text-embedding` (`sparse_v1`) or Ollama `bge-m3` requires pointing `QDRANT_COLLECTION` to a fresh collection (or clearing test collections) and reindexing active documents.
 
-## [0.4.13] - 2026-11-27
+## [0.4.13] - Not Released
 
-- **Fix Conversation Archive unlinked and historical-library filtering through the browser RAG proxy**:
-  - Skip active-library `findAuthorizedLibrary` precheck exclusively on `GET`/`HEAD /api/rag/v1/threads` in `src/lib/server/rag-proxy.ts` (via `requiresAuthorizedLibraryPrecheck` in `src/lib/server/rag-permissions.mjs`), allowing `library_id=__unlinked__`, `library_id=all`, and archived threads belonging to deleted libraries to reach `handleNativeConversationRequest` (where queries remain strictly scoped to the caller's organization, workspace, and principal) while keeping `POST /v1/threads`, `/v1/retrieve`, `/v1/ask`, and document download routes fail-closed (`404`).
-  - Add unit coverage in `tests/rag-permissions.test.mjs` and real PostgreSQL `proxyRagRequest` integration coverage in `tests/ts-core/ask-authorization-postgres.test.ts`.
-- **Upgrade note**: Upgrading from `v0.4.12` (or `v0.4.10`) requires no database migration, configuration change, or document reindex.
+PR #353 bumped `package.json` to `0.4.13`, but no `v0.4.13` tag, images, or GitHub Release were published; all changes from `#353` are promoted in `v0.5.0`.
 
 ## [0.4.12] - 2026-11-27
 
