@@ -57,6 +57,7 @@ export function buildDocumentIngestPayload(input) {
 		document_profile: input.documentProfile ?? "auto",
 		scan_handling: input.scanHandling ?? "auto",
 		parse_preference: input.parsePreference ?? "auto",
+		figure_caption_enabled: Boolean(input.figureCaptionEnabled),
 		ingest_policy_version: Number(input.ingestPolicyVersion) || 1,
 		// local | auto | mineru — worker claims by class so MinerU cannot starve docx
 		queue_class: inferIngestQueueClass(input.filename, input.contentType),

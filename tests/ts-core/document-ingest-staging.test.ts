@@ -726,6 +726,7 @@ function job(): DocumentIngestJob {
 			document_profile: "balanced",
 			scan_handling: "auto",
 			parse_preference: "auto",
+			figure_caption_enabled: false,
 			ingest_policy_version: 1,
 			queue_class: "local",
 		},

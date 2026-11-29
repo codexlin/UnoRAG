@@ -6,10 +6,10 @@
  * OCR (scan_handling): auto = deploy default; disabled = strict text-only
  * (no local OCR or MinerU); force_ocr = OCR required, engine remains internal.
  *
- * Parse preference (intent only — never selects Provider URL / 302 vs self_hosted):
- *   auto       = 自动识别
- *   quality    = 强制高质量解析（prefer enhanced when deploy allows）
- *   local_only = 严格不出域（本库禁用增强/外部解析）
+ * Parse preference (quality intent only — never selects Provider URL / 302 vs self_hosted;
+ * network boundaries are owned by deployment configuration per ADR-0010):
+ *   auto    = 自动识别
+ *   quality = 强制高质量解析（prefer configured enhanced parser）
  */
 
 export const DOCUMENT_PROFILES = [
@@ -22,11 +22,12 @@ export const DOCUMENT_PROFILES = [
 ];
 
 export const SCAN_HANDLINGS = ["auto", "disabled", "force_ocr"];
-export const PARSE_PREFERENCES = ["auto", "quality", "local_only"];
+export const PARSE_PREFERENCES = ["auto", "quality"];
 
 export const DOCUMENT_PROFILE_DEFAULT = "auto";
 export const SCAN_HANDLING_DEFAULT = "auto";
 export const PARSE_PREFERENCE_DEFAULT = "auto";
+export const FIGURE_CAPTION_ENABLED_DEFAULT = false;
 
 /** Deploy-only knobs — must never be accepted on library/workspace APIs. */
 export const DEPLOY_ONLY_PARSE_FIELDS = [
@@ -43,6 +44,10 @@ export const DEPLOY_ONLY_PARSE_FIELDS = [
 	"mineru_api_key",
 	"mineru_302_api_key",
 	"MINERU_302_API_KEY",
+	"vlm_base_url",
+	"VLM_BASE_URL",
+	"vlm_api_key",
+	"VLM_API_KEY",
 	"external_parser_allowed",
 	"EXTERNAL_PARSER_ALLOWED",
 	"cost_per_page",
@@ -105,23 +110,34 @@ export function normalizeParsePreference(value) {
 }
 
 /**
- * @param {{ documentProfile?: unknown, scanHandling?: unknown, parsePreference?: unknown }} input
+ * @param {unknown} value
+ * @returns {boolean}
+ */
+export function normalizeFigureCaptionEnabled(value) {
+	return value === true;
+}
+
+/**
+ * @param {{ documentProfile?: unknown, scanHandling?: unknown, parsePreference?: unknown, figureCaptionEnabled?: unknown }} input
  */
 export function resolveDocumentPolicy(input = {}) {
 	const document_profile = normalizeDocumentProfile(input.documentProfile);
 	const scan_handling = normalizeScanHandling(input.scanHandling);
 	const parse_preference = normalizeParsePreference(input.parsePreference);
+	const figure_caption_enabled = normalizeFigureCaptionEnabled(
+		input.figureCaptionEnabled,
+	);
 	const mapped = DOCUMENT_PROFILE_MAP[document_profile];
 	let ocr_enabled = null;
 	if (scan_handling === "disabled") ocr_enabled = false;
 	else if (scan_handling === "force_ocr") ocr_enabled = true;
-	const enhanced_parser_allowed =
-		scan_handling !== "disabled" && parse_preference !== "local_only";
+	const enhanced_parser_allowed = scan_handling !== "disabled";
 
 	return {
 		document_profile,
 		scan_handling,
 		parse_preference,
+		figure_caption_enabled,
 		chunk_profile: mapped.chunk_profile,
 		semantic_enabled: mapped.semantic_enabled,
 		ocr_enabled,
@@ -210,4 +226,18 @@ export function validateParsePreference(value) {
 		};
 	}
 	return { ok: true, value: normalized };
+}
+
+/**
+ * @param {unknown} value
+ * @returns {{ ok: true, value: boolean } | { ok: false, detail: string }}
+ */
+export function validateFigureCaptionEnabled(value) {
+	if (value === undefined || value === null) {
+		return { ok: true, value: FIGURE_CAPTION_ENABLED_DEFAULT };
+	}
+	if (typeof value !== "boolean") {
+		return { ok: false, detail: "figure_caption_enabled must be a boolean" };
+	}
+	return { ok: true, value };
 }

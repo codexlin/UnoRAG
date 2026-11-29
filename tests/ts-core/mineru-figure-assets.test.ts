@@ -119,7 +119,6 @@ test("MinerU302Provider extracts figure crops from result ZIP and strips transie
 		sourceUri: "storage://report.pdf",
 	};
 	await provider.submit(input, {
-		externalParserAllowed: true,
 		idempotencyKey: "ingest:fig-1",
 		requestId: "request-fig-1",
 	});
@@ -240,7 +239,6 @@ test("PdfDocumentParser.parseWithAssets and DocumentIngestStager persist figure 
 			figures: true,
 			boundingBoxes: true,
 			asynchronous: true,
-			externalDataProcessing: false,
 		},
 		analyze: async () => ({
 			pageCount: 2,
@@ -271,7 +269,6 @@ test("PdfDocumentParser.parseWithAssets and DocumentIngestStager persist figure 
 	const parser = new PdfDocumentParser({
 		liteParse: minerUProvider,
 		minerU: minerUProvider,
-		externalParserAllowed: true,
 		pollIntervalMs: 1,
 	});
 
@@ -288,8 +285,6 @@ test("PdfDocumentParser.parseWithAssets and DocumentIngestStager persist figure 
 		idempotencyKey: "parse:fig",
 		requestId: "req-fig",
 		policy: {
-			deploymentPolicy: "cloud-allowed",
-			externalParserAllowed: true,
 			parsePreference: "quality",
 			scanHandling: "auto",
 		},
@@ -373,6 +368,7 @@ test("PdfDocumentParser.parseWithAssets and DocumentIngestStager persist figure 
 			document_profile: "balanced",
 			scan_handling: "auto",
 			parse_preference: "quality",
+			figure_caption_enabled: false,
 			ingest_policy_version: 1,
 			queue_class: "mineru",
 		},

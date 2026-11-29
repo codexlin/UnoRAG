@@ -7,10 +7,12 @@ import { auditLogs, documents, libraries } from "@/db/schema";
 import { resolveRequestSession } from "@/lib/server/auth/session";
 import {
 	DOCUMENT_PROFILE_DEFAULT,
+	FIGURE_CAPTION_ENABLED_DEFAULT,
 	PARSE_PREFERENCE_DEFAULT,
 	rejectDeployOnlyParseFields,
 	SCAN_HANDLING_DEFAULT,
 	validateDocumentProfile,
+	validateFigureCaptionEnabled,
 	validateParsePreference,
 	validateScanHandling,
 } from "@/lib/server/document-policy.mjs";
@@ -47,6 +49,7 @@ export async function GET(request: Request) {
 			appliedDocumentProfile: libraries.appliedDocumentProfile,
 			scanHandling: libraries.scanHandling,
 			parsePreference: libraries.parsePreference,
+			figureCaptionEnabled: libraries.figureCaptionEnabled,
 			ingestPolicyVersion: libraries.ingestPolicyVersion,
 			staleActiveVersions: staleActiveVersionsSql(),
 			// Static outer identifiers avoid Drizzle's single-table column unqualification.
@@ -163,6 +166,7 @@ export async function POST(request: Request) {
 		document_profile?: string;
 		scan_handling?: string;
 		parse_preference?: string;
+		figure_caption_enabled?: boolean;
 	};
 	try {
 		body = (await request.json()) as typeof body;
@@ -197,6 +201,15 @@ export async function POST(request: Request) {
 	if (!preferenceResult.ok) {
 		return Response.json({ detail: preferenceResult.detail }, { status: 400 });
 	}
+	const figureCaptionResult = validateFigureCaptionEnabled(
+		body.figure_caption_enabled ?? FIGURE_CAPTION_ENABLED_DEFAULT,
+	);
+	if (!figureCaptionResult.ok) {
+		return Response.json(
+			{ detail: figureCaptionResult.detail },
+			{ status: 400 },
+		);
+	}
 	const now = new Date();
 	const id = randomUUID();
 	const ragLibraryId = body.library_id?.trim() || id;
@@ -224,6 +237,7 @@ export async function POST(request: Request) {
 				documentProfile: profileResult.value,
 				scanHandling: scanResult.value,
 				parsePreference: preferenceResult.value,
+				figureCaptionEnabled: figureCaptionResult.value,
 				ingestPolicyVersion: 1,
 				createdBy: identity.principalId,
 				createdAt: now,

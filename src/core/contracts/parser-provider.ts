@@ -7,7 +7,6 @@ export type ParserCapabilities = {
 	figures: boolean;
 	boundingBoxes: boolean;
 	asynchronous: boolean;
-	externalDataProcessing: boolean;
 };
 
 export type ParseInput = {
@@ -22,7 +21,6 @@ export type ParseOptions = {
 	signal?: AbortSignal;
 	languageHints?: string[];
 	pageRange?: { start: number; end: number };
-	externalParserAllowed: boolean;
 	tier?: string;
 	parserVersion?: string;
 };

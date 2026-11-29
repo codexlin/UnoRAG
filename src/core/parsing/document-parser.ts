@@ -42,9 +42,7 @@ export type ParserBudgetExhaustion = Readonly<{
 }>;
 
 export type PdfParsePolicy = {
-	deploymentPolicy: "strict-private" | "private-preferred" | "cloud-allowed";
-	externalParserAllowed: boolean;
-	parsePreference: "auto" | "quality" | "local_only";
+	parsePreference: "auto" | "quality";
 	scanHandling: "auto" | "force_ocr" | "disabled";
 };
 
@@ -61,7 +59,6 @@ export type ParsePdfInput = {
 export type PdfDocumentParserOptions = {
 	liteParse: DurableParserProvider;
 	minerU?: DurableParserProvider;
-	externalParserAllowed?: boolean;
 	pollIntervalMs?: number;
 	maxWaitMs?: number;
 	retryBackoffMs?: readonly number[];
@@ -102,23 +99,23 @@ export class PdfDocumentParser {
 		let analysis = await this.options.liteParse.analyze(input.input);
 		const analysisMs = elapsedMilliseconds(analysisStarted);
 		analysis = applyScanPolicy(analysis, input.policy.scanHandling);
-		const providers = [
-			this.options.liteParse,
-			...(this.options.minerU ? [this.options.minerU] : []),
-		];
+		const providers =
+			input.policy.scanHandling === "disabled"
+				? [this.options.liteParse]
+				: [
+						this.options.liteParse,
+						...(this.options.minerU ? [this.options.minerU] : []),
+					];
 		const prefersEnhancedParser =
-			input.policy.parsePreference === "quality" ||
-			analysis.needsOcr ||
-			analysis.hasTables ||
-			analysis.hasFigures ||
-			analysis.complexityScore >= 0.7;
+			input.policy.scanHandling !== "disabled" &&
+			(input.policy.parsePreference === "quality" ||
+				analysis.needsOcr ||
+				analysis.hasTables ||
+				analysis.hasFigures ||
+				analysis.complexityScore >= 0.7);
 		const decision = new ParserRouter(providers).route({
 			input: input.input,
 			analysis,
-			deploymentPolicy: input.policy.deploymentPolicy,
-			externalParserAllowed:
-				Boolean(this.options.externalParserAllowed) &&
-				input.policy.externalParserAllowed,
 			preferredProviders: prefersEnhancedParser
 				? ["mineru", "liteparse"]
 				: ["liteparse", "mineru"],
@@ -130,9 +127,6 @@ export class PdfDocumentParser {
 			input: input.input,
 			idempotencyKey: `${input.idempotencyKey}:parser:${decision.provider.name}`,
 			requestId: input.requestId,
-			externalParserAllowed:
-				Boolean(this.options.externalParserAllowed) &&
-				input.policy.externalParserAllowed,
 			assertContinuing: input.assertContinuing,
 			pollIntervalMs: this.pollIntervalMs,
 			maxWaitMs: this.maxWaitMs,
@@ -189,7 +183,6 @@ type ExecuteProviderInput = {
 	input: ParseInput;
 	idempotencyKey: string;
 	requestId: string;
-	externalParserAllowed: boolean;
 	assertContinuing?: () => Promise<void>;
 	pollIntervalMs: number;
 	maxWaitMs: number;
@@ -218,7 +211,6 @@ async function executeProvider(
 		(signal) =>
 			provider.submit(input.input, {
 				signal,
-				externalParserAllowed: input.externalParserAllowed,
 				idempotencyKey: input.idempotencyKey,
 				requestId: input.requestId,
 			}),

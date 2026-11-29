@@ -23,6 +23,8 @@ export function staleActiveVersionsSql() {
 					IS DISTINCT FROM "app"."libraries"."scan_handling"
 				OR coalesce(dv.parse_preference, 'auto')
 					IS DISTINCT FROM "app"."libraries"."parse_preference"
+				OR coalesce(dv.figure_caption_enabled, false)
+					IS DISTINCT FROM "app"."libraries"."figure_caption_enabled"
 				OR coalesce(dv.ingest_policy_version, 0)
 					IS DISTINCT FROM "app"."libraries"."ingest_policy_version"
 			)

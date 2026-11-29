@@ -24,15 +24,14 @@ const input: ParseInput = {
 };
 
 const submitOptions: DurableParseOptions = {
-	externalParserAllowed: true,
 	idempotencyKey: "parse:document-1:generation-1",
 	requestId: "request-1",
 };
 
-test("ParserRouter keeps strict-private routing on private providers", () => {
-	const local = fakeProvider("local-mineru", false);
-	const cloud = fakeProvider("cloud-parser", true);
-	const router = new ParserRouter([cloud, local]);
+test("ParserRouter filters by OCR and format capabilities and fails closed when unmatched", () => {
+	const textOnly = fakeProvider("liteparse", { ocr: false, tables: false });
+	const ocrCapable = fakeProvider("mineru", { ocr: true, tables: true });
+	const router = new ParserRouter([textOnly, ocrCapable]);
 	const analysis: DocumentAnalysis = {
 		hasTextLayer: false,
 		needsOcr: true,
@@ -45,39 +44,40 @@ test("ParserRouter keeps strict-private routing on private providers", () => {
 	const decision = router.route({
 		input,
 		analysis,
-		deploymentPolicy: "strict-private",
-		externalParserAllowed: true,
-		preferredProviders: ["cloud-parser"],
+		preferredProviders: ["liteparse"],
 	});
 
-	assert.equal(decision.provider.name, "local-mineru");
-	assert.ok(decision.reasons.includes("processing:private"));
+	assert.equal(decision.provider.name, "mineru");
+	assert.ok(decision.reasons.includes("signal:ocr"));
+	assert.ok(decision.reasons.includes("signal:tables"));
+	assert.ok(decision.reasons.includes("signal:complex"));
 	assert.throws(
 		() =>
-			new ParserRouter([cloud]).route({
+			new ParserRouter([textOnly]).route({
 				input,
 				analysis,
-				deploymentPolicy: "strict-private",
-				externalParserAllowed: true,
 			}),
 		NoParserProviderError,
 	);
 	assert.throws(
 		() =>
-			new ParserRouter([cloud]).route({
-				input,
-				analysis,
-				deploymentPolicy: "cloud-allowed",
-				externalParserAllowed: false,
+			new ParserRouter([ocrCapable]).route({
+				input: {
+					...input,
+					filename: "notes.docx",
+					mimeType:
+						"application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+				},
+				analysis: { ...analysis, needsOcr: false },
 			}),
 		NoParserProviderError,
 	);
 });
 
-test("ParserRouter honors an explicitly allowed enhanced cloud parser", () => {
-	const local = fakeProvider("liteparse", false);
-	const cloud = fakeProvider("mineru", true);
-	const decision = new ParserRouter([local, cloud]).route({
+test("ParserRouter honors preferredProviders and capability scores", () => {
+	const local = fakeProvider("liteparse", { tables: false });
+	const enhanced = fakeProvider("mineru", { tables: true });
+	const decision = new ParserRouter([local, enhanced]).route({
 		input,
 		analysis: {
 			hasTextLayer: false,
@@ -87,13 +87,12 @@ test("ParserRouter honors an explicitly allowed enhanced cloud parser", () => {
 			complexityScore: 0.8,
 			warnings: [],
 		},
-		deploymentPolicy: "private-preferred",
-		externalParserAllowed: true,
 		preferredProviders: ["mineru", "liteparse"],
 	});
 
 	assert.equal(decision.provider.name, "mineru");
-	assert.ok(decision.reasons.includes("processing:external"));
+	assert.ok(decision.reasons.includes("format:pdf"));
+	assert.ok(decision.reasons.includes("signal:ocr"));
 });
 
 test("MinerU async submit sends caller idempotency and request identifiers", async () => {
@@ -494,7 +493,7 @@ test("MinerU cancellation uses the remote task endpoint", async () => {
 
 function fakeProvider(
 	name: string,
-	externalDataProcessing: boolean,
+	overrides: Partial<ParserCapabilities> = {},
 ): DurableParserProvider {
 	const capabilities: ParserCapabilities = {
 		formats: ["pdf"],
@@ -503,7 +502,7 @@ function fakeProvider(
 		figures: true,
 		boundingBoxes: true,
 		asynchronous: true,
-		externalDataProcessing,
+		...overrides,
 	};
 	return {
 		name,

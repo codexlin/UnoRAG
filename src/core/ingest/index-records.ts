@@ -9,6 +9,7 @@ import {
 } from "../document-ir/document-context";
 import { estimateTokens, sliceByTokenBudget } from "../text/token-estimate";
 import { DEFAULT_MAX_CHUNK_TOKENS } from "./chunking";
+import { MAX_FIGURE_CAPTION_CHARS } from "./figure-caption";
 
 const POINT_NAMESPACE = "a6c3e8f0-2b1d-4e9a-9c7f-1d2e3f4a5b6c";
 
@@ -68,6 +69,7 @@ export const IndexWritePayloadSchema = z
 		body: z.string().optional(),
 		embed_text: z.string(),
 		contextual_prefix: z.string().max(240).optional(),
+		figure_caption: z.string().max(MAX_FIGURE_CAPTION_CHARS).optional(),
 		record_type: z.enum(indexRecordTypes),
 		record_id: z.string().trim().min(1),
 		document_version_id: z.string().trim().min(1),
@@ -605,6 +607,19 @@ function chunkPayload(
 		if (prefix) {
 			payload.contextual_prefix = prefix;
 			payload.embed_text = `${prefix}\n\n${payload.embed_text}`;
+		}
+	}
+	if (chunk.figure_id) {
+		const figureCaption = textValue(chunk.meta.figure_caption)
+			?.slice(0, MAX_FIGURE_CAPTION_CHARS)
+			.replace(/[\uD800-\uDBFF]$/u, "")
+			.trim();
+		if (figureCaption) {
+			payload.figure_caption = figureCaption;
+			const existingEmbed = String(payload.embed_text ?? "").trim();
+			payload.embed_text = existingEmbed
+				? `${existingEmbed}\n\n${figureCaption}`
+				: figureCaption;
 		}
 	}
 	copy(payload, "preamble", chunk.preamble);

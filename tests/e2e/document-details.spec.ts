@@ -212,9 +212,6 @@ test("detail separates an active version from a failed target and preserves diag
 		diagnostics.getByText("建议 OCR 页：3", { exact: true }),
 	).toBeVisible();
 	await expect(
-		diagnostics.getByText("已出域处理", { exact: true }),
-	).toBeVisible();
-	await expect(
 		diagnostics.getByText("请核对缺失页面", { exact: true }),
 	).toBeVisible();
 

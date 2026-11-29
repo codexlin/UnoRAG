@@ -3,7 +3,7 @@ import test from "node:test";
 
 import { parseTextDocument } from "../../src/core/ingest/text-parser";
 import { ParserProviderHttpError } from "../../src/core/parsing";
-import { classifyWorkerError } from "../../src/worker/errors";
+import { classifyWorkerError, WorkerTaskError } from "../../src/worker/errors";
 
 test("worker classification preserves parser provider retryability", () => {
 	assert.deepEqual(
@@ -102,4 +102,23 @@ test("worker error classification sanitizes free-text provider error codes", () 
 	});
 	assert.equal(classified.code, "provider_failed");
 	assert.equal(classified.category, "permanent");
+});
+
+test("worker error classification treats HTTP client AbortError timeouts as retryable transient errors, not job_cancelled", () => {
+	for (const err of [
+		new DOMException("This operation was aborted", "AbortError"),
+		new DOMException("The operation timed out", "TimeoutError"),
+		new Error("This operation was aborted"),
+	]) {
+		const classified = classifyWorkerError(err);
+		assert.equal(classified.category, "transient");
+		assert.equal(classified.code, "dependency_timeout");
+		assert.equal(classified.retryable, true);
+	}
+	const cancelled = classifyWorkerError(
+		new WorkerTaskError("cancelled by user", "job_cancelled", "cancelled"),
+	);
+	assert.equal(cancelled.category, "cancelled");
+	assert.equal(cancelled.code, "job_cancelled");
+	assert.equal(cancelled.retryable, false);
 });

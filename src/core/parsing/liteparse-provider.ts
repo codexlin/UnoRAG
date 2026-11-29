@@ -201,7 +201,6 @@ export class LiteParseProvider implements DurableParserProvider {
 			figures: false,
 			boundingBoxes: true,
 			asynchronous: true,
-			externalDataProcessing: false,
 		};
 	}
 

@@ -40,7 +40,8 @@ const ingest: DocumentIngestJob = {
 		content_type: "text/plain",
 		document_profile: "balanced",
 		scan_handling: "auto",
-		parse_preference: "local_only",
+		parse_preference: "quality",
+		figure_caption_enabled: false,
 		ingest_policy_version: 2,
 		queue_class: "local",
 	},
@@ -423,7 +424,9 @@ test("prepareActivation persists staging metadata but does not change active poi
 	);
 	assert.equal(version.values[3], staged.parserBackend);
 	assert.deepEqual(JSON.parse(String(version.values[5])), staged.parserReport);
-	assert.deepEqual(version.values.slice(10), [
+	assert.equal(version.values[9], ingest.payload.figure_caption_enabled);
+	assert.equal(version.values[10], ingest.payload.ingest_policy_version);
+	assert.deepEqual(version.values.slice(11), [
 		staged.pointCount,
 		staged.chunkCount,
 		staged.sectionCount,

@@ -35,6 +35,13 @@ export interface VlmAiConfig extends OpenAICompatibleAiConfig {
 	maxImageBytes: number;
 }
 
+export interface IngestFigureCaptionConfig extends OpenAICompatibleAiConfig {
+	timeoutMs: number;
+	maxFigures: number;
+	maxConcurrency: number;
+	maxImageBytes: number;
+}
+
 export interface AiProviderRegistry {
 	model: LanguageModel;
 	modelId: string;
@@ -162,6 +169,70 @@ export function vlmAiConfigFromEnv(
 			10 * 1024 * 1024,
 		),
 	};
+}
+
+/**
+ * Resolves deployment-level VLM configuration for opt-in ingest-time figure
+ * caption indexing. Active whenever VLM_MODEL is configured (independent of
+ * Ask-time VLM_ENABLED) and scoped solely to deployment env vars.
+ */
+export function ingestFigureCaptionConfigFromEnv(
+	env: Record<string, string | undefined> = process.env,
+): IngestFigureCaptionConfig | null {
+	const chatModel = env.VLM_MODEL?.trim();
+	if (!chatModel) {
+		return null;
+	}
+	const { apiKey, baseUrl } = modelProviderOverrideFromEnv("VLM", env);
+	const enableThinking = parseOptionalBooleanEnv(env.VLM_ENABLE_THINKING);
+	const timeoutEnvName = env.INGEST_FIGURE_CAPTION_TIMEOUT_MS?.trim()
+		? "INGEST_FIGURE_CAPTION_TIMEOUT_MS"
+		: "VLM_TIMEOUT_MS";
+	return {
+		apiKey,
+		baseUrl,
+		chatModel,
+		providerName:
+			env.VLM_PROVIDER_NAME?.trim() ||
+			env.AI_PROVIDER_NAME?.trim() ||
+			"openai-compatible",
+		supportsStructuredOutputs: false,
+		includeUsage: env.AI_INCLUDE_USAGE?.trim().toLowerCase() !== "false",
+		...(enableThinking !== undefined ? { enableThinking } : {}),
+		timeoutMs: boundedEnvInt(env, timeoutEnvName, 15_000, 1_000, 60_000),
+		maxFigures: boundedEnvInt(
+			env,
+			"INGEST_FIGURE_CAPTION_MAX_FIGURES",
+			20,
+			1,
+			50,
+		),
+		maxConcurrency: boundedEnvInt(
+			env,
+			"INGEST_FIGURE_CAPTION_MAX_CONCURRENCY",
+			2,
+			1,
+			4,
+		),
+		maxImageBytes: boundedEnvInt(
+			env,
+			"VLM_MAX_IMAGE_BYTES",
+			5 * 1024 * 1024,
+			65_536,
+			10 * 1024 * 1024,
+		),
+	};
+}
+
+/** Non-throwing availability probe for health/UI hints. */
+export function hasIngestFigureCaptionConfig(
+	env: Record<string, string | undefined> = process.env,
+): boolean {
+	try {
+		return ingestFigureCaptionConfigFromEnv(env) !== null;
+	} catch {
+		return false;
+	}
 }
 
 export function createAiProviderRegistry(

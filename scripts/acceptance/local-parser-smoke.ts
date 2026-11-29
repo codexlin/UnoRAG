@@ -24,7 +24,6 @@ async function main() {
 			sourceLoader: async () => content,
 		});
 		const submission = await provider.submit(input, {
-			externalParserAllowed: false,
 			idempotencyKey: input.documentId,
 			requestId: input.documentId,
 		});

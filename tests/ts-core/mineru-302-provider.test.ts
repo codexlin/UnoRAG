@@ -81,7 +81,6 @@ test("302.AI MinerU uploads, polls, and normalizes the result ZIP", async () => 
 	});
 
 	const submission = await provider.submit(input, {
-		externalParserAllowed: true,
 		idempotencyKey: "ingest:302",
 		requestId: "request-302",
 	});
@@ -105,7 +104,6 @@ test("302.AI MinerU uploads, polls, and normalizes the result ZIP", async () => 
 	assert.equal(result.document.nodes[1]?.type, "table");
 	assert.equal(result.report.backend, "mineru");
 	assert.equal(result.report.metrics.provider, "302ai");
-	assert.equal(result.report.metrics.external_data_processing, true);
 	assert.equal(result.report.metrics.provider_task_id, undefined);
 	const view = formatParseStatusView({
 		parserReport: result.report,
@@ -120,7 +118,7 @@ test("302.AI MinerU uploads, polls, and normalizes the result ZIP", async () => 
 	assert.equal(resultDownload?.headers.get("authorization"), null);
 });
 
-test("302.AI MinerU fails closed without egress permission or with an unsafe result URL", async () => {
+test("302.AI MinerU fails closed with an unsafe upload or result URL", async () => {
 	const provider = new MinerU302Provider({
 		baseUrl: "https://api.302.ai",
 		headers: { authorization: "Bearer test-secret" },
@@ -136,15 +134,6 @@ test("302.AI MinerU fails closed without egress permission or with an unsafe res
 
 	await assert.rejects(
 		provider.submit(input, {
-			externalParserAllowed: false,
-			idempotencyKey: "forbidden",
-			requestId: "forbidden",
-		}),
-		/explicit external parser permission/,
-	);
-	await assert.rejects(
-		provider.submit(input, {
-			externalParserAllowed: true,
 			idempotencyKey: "unsafe",
 			requestId: "unsafe",
 		}),

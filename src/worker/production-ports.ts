@@ -6,8 +6,12 @@ import {
 	DEFAULT_EMBEDDING_MODEL,
 	modelProviderOverrideFromEnv,
 } from "../core/ai/model-environment";
+import {
+	createAiProviderRegistry,
+	ingestFigureCaptionConfigFromEnv,
+} from "../core/ai/provider-registry";
 import type { ParsedFigureAsset } from "../core/contracts";
-import { QdrantIngestWriteStore } from "../core/ingest";
+import { QdrantIngestWriteStore, VlmFigureCaptioner } from "../core/ingest";
 import type { DocumentObjectStorage } from "../core/object-storage/contracts";
 import { documentObjectStorage } from "../core/object-storage/factory";
 import { LocalObjectStorage } from "../core/object-storage/local";
@@ -837,7 +841,10 @@ export async function createWorkerPorts(
 	const qdrant = new QdrantClient({
 		url: qdrantUrl,
 		apiKey: process.env.QDRANT_API_KEY?.trim() || undefined,
-		timeout: positiveInteger("QDRANT_TIMEOUT_MS", 5_000),
+		timeout: positiveInteger(
+			"QDRANT_WRITE_TIMEOUT_MS",
+			Math.max(positiveInteger("QDRANT_TIMEOUT_MS", 5_000), 30_000),
+		),
 		checkCompatibility: true,
 	});
 	let vectorSchema: QdrantVectorSchema;
@@ -909,7 +916,6 @@ export async function createWorkerPorts(
 	});
 	const minerUProvider = configuredMinerUProvider();
 	const minerUUrl = process.env.MINERU_SELF_HOSTED_URL?.trim();
-	const externalParserAllowed = enabled("EXTERNAL_PARSER_ALLOWED", false);
 	const minerU =
 		minerUProvider === "302ai"
 			? new MinerU302Provider({
@@ -937,13 +943,11 @@ export async function createWorkerPorts(
 									authorization: `Bearer ${process.env.MINERU_API_KEY.trim()}`,
 								}
 							: undefined,
-						externalDataProcessing: false,
 					})
 				: undefined;
 	const pdfParser = new PdfDocumentParser({
 		liteParse,
 		minerU,
-		externalParserAllowed,
 		pollIntervalMs: positiveInteger("PARSER_POLL_INTERVAL_MS", 250),
 		maxWaitMs: positiveInteger("PARSER_MAX_WAIT_MS", 15 * 60_000),
 		retryBackoffMs: parserRetryBackoff(),
@@ -985,6 +989,17 @@ export async function createWorkerPorts(
 			});
 		},
 	});
+	const figureCaptionConfig = ingestFigureCaptionConfigFromEnv(process.env);
+	const figureCaptioner = figureCaptionConfig
+		? new VlmFigureCaptioner(
+				createAiProviderRegistry(figureCaptionConfig).model,
+				undefined,
+				{
+					timeoutMs: figureCaptionConfig.timeoutMs,
+					maxImageBytes: figureCaptionConfig.maxImageBytes,
+				},
+			)
+		: undefined;
 	ports.documentIngest = {
 		transactions: new PostgresDocumentIngestTransactions(pool),
 		external: new DocumentIngestStager(
@@ -995,6 +1010,15 @@ export async function createWorkerPorts(
 			pdfParser,
 			undefined,
 			new PostgresFigureAssetStore(pool, derivedObjectStorage),
+			figureCaptioner,
+			figureCaptionConfig
+				? {
+						maxFigures: figureCaptionConfig.maxFigures,
+						timeoutMs: figureCaptionConfig.timeoutMs,
+						maxConcurrency: figureCaptionConfig.maxConcurrency,
+						maxImageBytes: figureCaptionConfig.maxImageBytes,
+					}
+				: undefined,
 		),
 	};
 	return ports;
@@ -1016,12 +1040,6 @@ function parserRetryBackoff(): readonly number[] {
 		);
 	}
 	return values;
-}
-
-function enabled(name: string, fallback: boolean): boolean {
-	const raw = process.env[name]?.trim().toLowerCase();
-	if (!raw) return fallback;
-	return ["1", "true", "yes"].includes(raw);
 }
 
 function parseMethod(value: string | undefined): "auto" | "ocr" | "txt" {

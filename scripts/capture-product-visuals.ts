@@ -77,7 +77,7 @@ const libraries: ApiLibrary[] = [
 		ready_count: 4,
 		document_profile: "regulatory",
 		applied_document_profile: "regulatory",
-		parse_preference: "local_only",
+		parse_preference: "auto",
 		requires_reindex: false,
 		created_at: STAMP,
 		updated_at: STAMP,

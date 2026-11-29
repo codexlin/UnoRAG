@@ -30,6 +30,14 @@ data:
   ASK_JUDGE_TIMEOUT_MS: {{ .Values.config.askJudgeTimeoutMs | quote }}
   ASK_JUDGE_MAX_ATTEMPTS: {{ .Values.config.askJudgeMaxAttempts | quote }}
   ASK_JUDGE_MAX_OUTPUT_TOKENS: {{ .Values.config.askJudgeMaxOutputTokens | quote }}
+  VLM_ENABLED: {{ .Values.config.vlmEnabled | quote }}
+  VLM_MODEL: {{ .Values.config.vlmModel | quote }}
+  VLM_BASE_URL: {{ .Values.config.vlmBaseUrl | quote }}
+  VLM_PROVIDER_NAME: {{ .Values.config.vlmProviderName | quote }}
+  VLM_ENABLE_THINKING: {{ .Values.config.vlmEnableThinking | quote }}
+  VLM_TIMEOUT_MS: {{ .Values.config.vlmTimeoutMs | quote }}
+  VLM_MAX_FIGURES_PER_REQUEST: {{ .Values.config.vlmMaxFiguresPerRequest | quote }}
+  VLM_MAX_IMAGE_BYTES: {{ .Values.config.vlmMaxImageBytes | quote }}
   LLM_MAX_INFLIGHT: {{ .Values.config.llmMaxInflight | quote }}
   LLM_MAX_QUEUE: {{ .Values.config.llmMaxQueue | quote }}
   LLM_QUEUE_TIMEOUT_MS: {{ .Values.config.llmQueueTimeoutMs | quote }}
@@ -48,7 +56,6 @@ data:
   MINERU_PROVIDER: {{ .Values.config.mineruProvider | quote }}
   MINERU_SELF_HOSTED_URL: {{ .Values.config.mineruSelfHostedUrl | quote }}
   MINERU_302_BASE_URL: {{ .Values.config.mineru302BaseUrl | quote }}
-  EXTERNAL_PARSER_ALLOWED: {{ .Values.config.externalParserAllowed | quote }}
   MINERU_MODE: {{ .Values.config.mineruMode | quote }}
   MINERU_VERSION: {{ .Values.config.mineruVersion | quote }}
   LLM_BASE_URL: {{ .Values.config.llmBaseUrl | quote }}

@@ -43,6 +43,7 @@ const ingest: DocumentIngestJob = {
 		document_profile: "auto",
 		scan_handling: "auto",
 		parse_preference: "auto",
+		figure_caption_enabled: false,
 		ingest_policy_version: 1,
 		queue_class: "auto",
 	},
@@ -229,7 +230,6 @@ test("parser budget is terminal and never restarts a remote task inside one job"
 			figures: false,
 			boundingBoxes: false,
 			asynchronous: true,
-			externalDataProcessing: false,
 		},
 		async analyze() {
 			return {
@@ -274,8 +274,6 @@ test("parser budget is terminal and never restarts a remote task inside one job"
 			requestId: "fixture-request",
 			idempotencyKey: "same-parser-intent",
 			policy: {
-				deploymentPolicy: "strict-private",
-				externalParserAllowed: false,
 				parsePreference: "auto",
 				scanHandling: "auto",
 			},

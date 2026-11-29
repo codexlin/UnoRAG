@@ -11,10 +11,11 @@
   service, outbox and old deployment topology. Runtime hardening and the current
   commit-bound RC evidence are recorded by `902cdae`, `f00bbd7` and `d0272f9`.
 
-> **2026-11-23 现行状态校准注记**（不改写历史正文，用于消除与现行系统的阅读歧义）：
+> **现行状态校准注记（2026-11-23 / 2026-11-29 同步）**（不改写历史正文，用于消除与现行系统的阅读歧义）：
 > 1. **PostgreSQL 隔离实现**：正文第 45/88 行曾将 `PostgreSQL RLS` 列为目标所有权；当前正式实现使用**显式作用域查询 + 复合约束 + 分离运行角色**，**尚未启用 RLS**（见 [STATUS.md](../STATUS.md) 与 [ARCHITECTURE.md](../ARCHITECTURE.md)）。
-> 2. **历史章节范围**：下文的 `Migration Strategy (M0–M5)`、`Library Spike Results` 以及未采纳/暂缓选型（`Elysia`、`LlamaParse`、`LlamaIndex`、`LangSmith`）均属于已完成的历史迁移与调研记录；当前运行态基线（含 OTel + 可选 Langfuse）以 [ARCHITECTURE.md](../ARCHITECTURE.md) 为准。
-> 3. **Qdrant 兼容校验**：面向客户自带的托管 Qdrant 集群，运行时以“实际集合能力契约（命名 `dense` + `lexical_v1 (idf)` + Query API）”为硬门禁，避免仅因无破坏性的小版本差异阻断运维。
+> 2. **历史章节范围**：下文的 `Migration Strategy (M0–M5)`、`Library Spike Results` 以及未采纳/未接入选型（`Elysia`、`LlamaParse`、`LlamaIndex.TS`、`LangSmith`）均属于已完成的历史迁移与调研记录，不作为现行运行能力；当前运行态基线（含 OTel + 可选 Langfuse）以 [ARCHITECTURE.md](../ARCHITECTURE.md) 为准。
+> 3. **Qdrant 集合与检索契约**：集合契约已由 [ADR-0009](./0009-provider-sparse-and-ollama-bge.md) 更新为“按当前 Embedding Provider 能力校验（云端 DashScope 原生 `dense` + `sparse_v1 (modifier: "none")`；私有化 Ollama `bge-m3` 等纯稠密 Provider 自动校验纯 `dense` 集合）”，手写 `lexical_v1` 编码已彻底移除。
+> 4. **网络与出域边界**：正文提及的 `external_parser_allowed` 与 `strict-private` 应用内出域门禁已由 [ADR-0010](./0010-deployment-owned-network-boundaries.md) 替代，网络隔离归部署端点配置与基础设施出口策略管理。
 
 ## Context
 

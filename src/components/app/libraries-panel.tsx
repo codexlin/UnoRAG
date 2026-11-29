@@ -29,6 +29,7 @@ import { useSession } from "@/components/app/session-provider";
 import { useDocumentDetail } from "@/hooks/use-document-detail";
 import { useDocumentVersions } from "@/hooks/use-document-versions";
 import { useDocumentsPage } from "@/hooks/use-documents";
+import { useHealth } from "@/hooks/use-health";
 import { useJob } from "@/hooks/use-job";
 import { useLibraries } from "@/hooks/use-libraries";
 import { useQueryScope } from "@/hooks/use-query-scope";
@@ -79,6 +80,7 @@ export function LibrariesPanel() {
 		loading,
 		refresh: refreshLibraries,
 	} = useLibraries();
+	const { health } = useHealth();
 	const { tick: ingestTick, trackProcessing } = useIngestJobs();
 	const [selectedId, setSelectedId] = useState<string>("");
 	const selectedIdRef = useRef(selectedId);
@@ -112,6 +114,8 @@ export function LibrariesPanel() {
 	const [libraryDocumentProfile, setLibraryDocumentProfile] = useState("auto");
 	const [libraryScanHandling, setLibraryScanHandling] = useState("auto");
 	const [libraryParsePreference, setLibraryParsePreference] = useState("auto");
+	const [libraryFigureCaptionEnabled, setLibraryFigureCaptionEnabled] =
+		useState(false);
 	const [libraryAdvancedOpen, setLibraryAdvancedOpen] = useState(false);
 	const [libraryFormError, setLibraryFormError] = useState<string | null>(null);
 	const [deleteLibraryTarget, setDeleteLibraryTarget] =
@@ -417,6 +421,7 @@ export function LibrariesPanel() {
 		setLibraryDocumentProfile("auto");
 		setLibraryScanHandling("auto");
 		setLibraryParsePreference("auto");
+		setLibraryFigureCaptionEnabled(false);
 		setLibraryAdvancedOpen(false);
 		setLibraryFormError(null);
 		setLibraryDialogMode("create");
@@ -430,6 +435,7 @@ export function LibrariesPanel() {
 		setLibraryDocumentProfile(library.document_profile ?? "auto");
 		setLibraryScanHandling(library.scan_handling ?? "auto");
 		setLibraryParsePreference(library.parse_preference ?? "auto");
+		setLibraryFigureCaptionEnabled(Boolean(library.figure_caption_enabled));
 		setLibraryAdvancedOpen(
 			(library.scan_handling ?? "auto") !== "auto" ||
 				(library.parse_preference ?? "auto") !== "auto",
@@ -464,6 +470,7 @@ export function LibrariesPanel() {
 					documentProfile: libraryDocumentProfile,
 					scanHandling: libraryScanHandling,
 					parsePreference: libraryParsePreference,
+					figureCaptionEnabled: libraryFigureCaptionEnabled,
 				});
 				const libraryKey = queryKeys.libraries(queryScope);
 				await queryClient.cancelQueries({ queryKey: libraryKey, exact: true });
@@ -490,6 +497,7 @@ export function LibrariesPanel() {
 					documentProfile: libraryDocumentProfile,
 					scanHandling: libraryScanHandling,
 					parsePreference: libraryParsePreference,
+					figureCaptionEnabled: libraryFigureCaptionEnabled,
 				});
 				if (updated.requires_reindex) {
 					toast.success(
@@ -1096,8 +1104,10 @@ export function LibrariesPanel() {
 					documentProfile: libraryDocumentProfile,
 					scanHandling: libraryScanHandling,
 					parsePreference: libraryParsePreference,
+					figureCaptionEnabled: libraryFigureCaptionEnabled,
 					advancedOpen: libraryAdvancedOpen,
 				}}
+				figureCaptionAvailable={health?.ingest_figure_caption_available}
 				error={libraryFormError}
 				saving={savingLibrary}
 				deleting={deletingLibrary}
@@ -1117,6 +1127,8 @@ export function LibrariesPanel() {
 						setLibraryScanHandling(patch.scanHandling);
 					if (patch.parsePreference !== undefined)
 						setLibraryParsePreference(patch.parsePreference);
+					if (patch.figureCaptionEnabled !== undefined)
+						setLibraryFigureCaptionEnabled(patch.figureCaptionEnabled);
 					if (patch.advancedOpen !== undefined)
 						setLibraryAdvancedOpen(patch.advancedOpen);
 				}}

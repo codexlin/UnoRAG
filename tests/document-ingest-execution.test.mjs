@@ -75,16 +75,16 @@ test("Compose control-plane health observes the worker's selected MinerU provide
 		const compose = renderComposeConfig({
 			MINERU_PROVIDER: provider,
 			MINERU_API_KEY: "contract-mineru-key",
-			EXTERNAL_PARSER_ALLOWED: "true",
 		});
 		const worker = compose.services["dbos-worker"].environment;
 		const control = compose.services["dbos-control"].environment;
 		assert.equal(control.MINERU_PROVIDER, provider);
+		assert.equal("EXTERNAL_PARSER_ALLOWED" in worker, false);
+		assert.equal("EXTERNAL_PARSER_ALLOWED" in control, false);
 		for (const key of [
 			"MINERU_PROVIDER",
 			"MINERU_API_KEY",
 			"MINERU_SELF_HOSTED_URL",
-			"EXTERNAL_PARSER_ALLOWED",
 		]) {
 			assert.equal(control[key], worker[key], key);
 		}
@@ -116,12 +116,7 @@ test("Helm control-plane health observes the worker's selected MinerU provider",
 		return;
 	}
 	for (const provider of ["self_hosted", "302ai"]) {
-		const render = renderHelm([
-			"--set",
-			`config.mineruProvider=${provider}`,
-			"--set",
-			"config.externalParserAllowed=true",
-		]);
+		const render = renderHelm(["--set", `config.mineruProvider=${provider}`]);
 		assert.equal(render.status, 0, render.stderr);
 		const deployments = loadAll(render.stdout).filter((doc) =>
 			["Deployment", "StatefulSet"].includes(doc?.kind),
@@ -139,11 +134,12 @@ test("Helm control-plane health observes the worker's selected MinerU provider",
 		const worker = environment("unorag-dbos-worker");
 		const control = environment("unorag-dbos-control");
 		assert.equal(control.MINERU_PROVIDER, provider);
+		assert.equal("EXTERNAL_PARSER_ALLOWED" in worker, false);
+		assert.equal("EXTERNAL_PARSER_ALLOWED" in control, false);
 		for (const key of [
 			"MINERU_PROVIDER",
 			"MINERU_API_KEY",
 			"MINERU_SELF_HOSTED_URL",
-			"EXTERNAL_PARSER_ALLOWED",
 		]) {
 			assert.deepEqual(control[key], worker[key], key);
 		}

@@ -20,7 +20,6 @@ const input: ParseInput = {
 };
 
 const options: DurableParseOptions = {
-	externalParserAllowed: false,
 	idempotencyKey: "parse:document-1:generation-1",
 	requestId: "request-1",
 };

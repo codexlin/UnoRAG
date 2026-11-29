@@ -7,6 +7,7 @@ import { enqueueDocumentDelete } from "@/lib/server/document-delete-enqueue";
 import {
 	rejectDeployOnlyParseFields,
 	validateDocumentProfile,
+	validateFigureCaptionEnabled,
 	validateParsePreference,
 	validateScanHandling,
 } from "@/lib/server/document-policy.mjs";
@@ -47,6 +48,7 @@ export async function PATCH(request: Request, context: RouteContext) {
 		document_profile?: string;
 		scan_handling?: string;
 		parse_preference?: string;
+		figure_caption_enabled?: boolean;
 	};
 	try {
 		body = (await request.json()) as typeof body;
@@ -64,12 +66,13 @@ export async function PATCH(request: Request, context: RouteContext) {
 		body.description === undefined &&
 		body.document_profile === undefined &&
 		body.scan_handling === undefined &&
-		body.parse_preference === undefined
+		body.parse_preference === undefined &&
+		body.figure_caption_enabled === undefined
 	) {
 		return Response.json(
 			{
 				detail:
-					"name, description, document_profile, scan_handling, or parse_preference is required",
+					"name, description, document_profile, scan_handling, parse_preference, or figure_caption_enabled is required",
 			},
 			{ status: 400 },
 		);
@@ -105,6 +108,19 @@ export async function PATCH(request: Request, context: RouteContext) {
 		}
 		nextPreference = preferenceResult.value;
 	}
+	let nextFigureCaptionEnabled: boolean | undefined;
+	if (body.figure_caption_enabled !== undefined) {
+		const figureCaptionResult = validateFigureCaptionEnabled(
+			body.figure_caption_enabled,
+		);
+		if (!figureCaptionResult.ok) {
+			return Response.json(
+				{ detail: figureCaptionResult.detail },
+				{ status: 400 },
+			);
+		}
+		nextFigureCaptionEnabled = figureCaptionResult.value;
+	}
 
 	const db = getDatabase();
 	const now = new Date();
@@ -131,7 +147,9 @@ export async function PATCH(request: Request, context: RouteContext) {
 			(nextProfile !== undefined && nextProfile !== current.documentProfile) ||
 			(nextScan !== undefined && nextScan !== current.scanHandling) ||
 			(nextPreference !== undefined &&
-				nextPreference !== (current.parsePreference ?? "auto"));
+				nextPreference !== (current.parsePreference ?? "auto")) ||
+			(nextFigureCaptionEnabled !== undefined &&
+				nextFigureCaptionEnabled !== Boolean(current.figureCaptionEnabled));
 		const [updated] = await tx
 			.update(libraries)
 			.set({
@@ -145,6 +163,9 @@ export async function PATCH(request: Request, context: RouteContext) {
 				...(nextScan !== undefined ? { scanHandling: nextScan } : {}),
 				...(nextPreference !== undefined
 					? { parsePreference: nextPreference }
+					: {}),
+				...(nextFigureCaptionEnabled !== undefined
+					? { figureCaptionEnabled: nextFigureCaptionEnabled }
 					: {}),
 				...(policyChanged
 					? { ingestPolicyVersion: current.ingestPolicyVersion + 1 }
@@ -185,6 +206,7 @@ export async function PATCH(request: Request, context: RouteContext) {
 				appliedDocumentProfile: libraries.appliedDocumentProfile,
 				scanHandling: libraries.scanHandling,
 				parsePreference: libraries.parsePreference,
+				figureCaptionEnabled: libraries.figureCaptionEnabled,
 				ingestPolicyVersion: libraries.ingestPolicyVersion,
 				staleActiveVersions: staleActiveVersionsSql(),
 				createdAt: libraries.createdAt,

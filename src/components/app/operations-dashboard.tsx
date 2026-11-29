@@ -269,8 +269,7 @@ const PROVIDER_RECOVERY_EN: Record<string, string> = {
 	redis: "Check the Redis service, network connection, and REDIS_URL.",
 	redis_not_configured: "Set REDIS_URL and confirm the service is reachable.",
 	qdrant: "Check the Qdrant service, collection, and API key.",
-	mineru:
-		"Check the MinerU endpoint, credentials, and EXTERNAL_PARSER_ALLOWED.",
+	mineru: "Check the MinerU endpoint and credentials.",
 	liteparse:
 		"Check the local LiteParse dependencies, OCR language codes, and installed language data.",
 	email_delivery:

@@ -12,16 +12,20 @@ import {
 } from "../src/lib/server/document-policy.mjs";
 
 test("parse_preference maps to internal enhanced / prefer flags", () => {
+	assert.equal(validateParsePreference("auto").ok, true);
 	assert.equal(validateParsePreference("quality").ok, true);
+	assert.equal(validateParsePreference("local_only").ok, false);
 	assert.equal(validateParsePreference("nope").ok, false);
 
 	const quality = resolveDocumentPolicy({ parsePreference: "quality" });
 	assert.equal(quality.prefer_enhanced, true);
 	assert.equal(quality.enhanced_parser_allowed, true);
 
-	const local = resolveDocumentPolicy({ parsePreference: "local_only" });
-	assert.equal(local.enhanced_parser_allowed, false);
-	assert.equal(local.prefer_enhanced, false);
+	// Legacy persisted local_only normalizes to auto on read (ADR-0010).
+	const legacyLocal = resolveDocumentPolicy({ parsePreference: "local_only" });
+	assert.equal(legacyLocal.parse_preference, "auto");
+	assert.equal(legacyLocal.enhanced_parser_allowed, true);
+	assert.equal(legacyLocal.prefer_enhanced, false);
 
 	const disabledScan = resolveDocumentPolicy({
 		parsePreference: "quality",

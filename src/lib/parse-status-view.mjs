@@ -224,7 +224,6 @@ export function resolveParseQualityHint(report, opts = {}) {
 		.trim()
 		.toLowerCase();
 	if (preference === "quality") return "偏好：强制高质量解析";
-	if (preference === "local_only") return "偏好：严格不出域（仅本地）";
 	if (preference === "auto") return "偏好：自动识别";
 
 	if (!report || typeof report !== "object") return null;

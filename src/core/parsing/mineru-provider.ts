@@ -32,7 +32,6 @@ export type MinerUProviderOptions = HttpParserProviderOptions & {
 	transport?: MinerUTransport;
 	fileParsePath?: string;
 	tasksPath?: string;
-	externalDataProcessing?: boolean;
 	syncResultRetentionMs?: number;
 	maxSyncResults?: number;
 	maxSyncResultBytes?: number;
@@ -108,7 +107,6 @@ export class MinerUProvider
 			figures: true,
 			boundingBoxes: true,
 			asynchronous: this.transport === "tasks",
-			externalDataProcessing: options.externalDataProcessing ?? false,
 		};
 	}
 

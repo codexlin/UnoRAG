@@ -80,9 +80,22 @@ test("buildDocumentIngestPayload matches upload/replace contract", () => {
 		document_profile: "auto",
 		scan_handling: "auto",
 		parse_preference: "auto",
+		figure_caption_enabled: false,
 		ingest_policy_version: 1,
 		queue_class: "local",
 	});
+	const visualPayload = buildDocumentIngestPayload({
+		documentId: "doc-visual",
+		versionId: "ver-visual",
+		generationId: "gen-visual",
+		ragLibraryId: "lib-1",
+		storageKey: "org/x/chart.pdf",
+		contentHash: "ghi",
+		filename: "chart.pdf",
+		contentType: "application/pdf",
+		figureCaptionEnabled: true,
+	});
+	assert.equal(visualPayload.figure_caption_enabled, true);
 	const pdfPayload = buildDocumentIngestPayload({
 		documentId: "doc-2",
 		versionId: "ver-2",

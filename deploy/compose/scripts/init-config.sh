@@ -50,6 +50,7 @@ retired_runtime = {
     "MINERU_URL",
     "OBSERVABILITY_ALERT_EMAIL_ENABLED",
     "TS_RETRIEVAL_RERANK_ENABLED",
+    "EXTERNAL_PARSER_ALLOWED",
 }
 retired_secrets = {
     "UNORAG_INTERNAL_SECRET",

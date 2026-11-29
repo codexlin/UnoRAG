@@ -268,3 +268,39 @@ test("bounded contextual search metadata survives storage but cannot enter citat
 		null,
 	);
 });
+
+test("bounded figure_caption metadata survives storage but never enters citations", () => {
+	const payload = {
+		library_id: "library-a",
+		doc_id: "document-a",
+		title: "Quarterly Report",
+		chunk_index: 2,
+		text: "图 4 地区收入分布",
+		body: "图 4 地区收入分布",
+		record_type: "figure" as const,
+		figure_id: "document-a:figure:4",
+		document_version_id: "version-a",
+		generation_id: "generation-current",
+		tenant_id: "tenant-a",
+		workspace_id: "workspace-a",
+		figure_caption: "柱状图：华东区占比 42%，华南区占比 31%。",
+	};
+	const stored = parseStoredQdrantPayload(payload);
+	assert.ok(stored);
+	assert.equal(stored.figure_caption, payload.figure_caption);
+	const citation = mapQdrantHitToInternalCitation(
+		{ id: "point-fig", score: 0.91, payload: stored },
+		1,
+	);
+	assert.equal(citation.body, payload.body);
+	assert.equal(citation.text, payload.body);
+	assert.equal(citation.snippet, payload.body);
+	assert.equal("figure_caption" in citation, false);
+	assert.equal(
+		parseStoredQdrantPayload({
+			...payload,
+			figure_caption: "x".repeat(601),
+		}),
+		null,
+	);
+});

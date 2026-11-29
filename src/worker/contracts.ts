@@ -33,6 +33,7 @@ export const documentIngestPayloadSchema = z
 		document_profile: z.string().trim().min(1).default("auto"),
 		scan_handling: z.string().trim().min(1).default("auto"),
 		parse_preference: z.string().trim().min(1).default("auto"),
+		figure_caption_enabled: z.boolean().default(false),
 		ingest_policy_version: z.number().int().positive().default(1),
 		queue_class: z.enum(["local", "auto", "mineru"]),
 		retry_of_job_id: uuid.optional(),

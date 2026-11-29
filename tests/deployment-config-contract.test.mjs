@@ -566,10 +566,20 @@ test("Compose gives control the same Judge and VLM bindings as Web", () => {
 		VLM_BASE_URL: "https://vision.example/v1",
 		VLM_API_KEY: "dedicated-vision-key",
 		VLM_PROVIDER_NAME: "vision-provider",
+		VLM_ENABLE_THINKING: "false",
 		VLM_TIMEOUT_MS: "24000",
 		VLM_MAX_FIGURES_PER_REQUEST: "3",
 		VLM_MAX_IMAGE_BYTES: "1048576",
 	};
+	const workerVlmKeys = [
+		"VLM_MODEL",
+		"VLM_BASE_URL",
+		"VLM_API_KEY",
+		"VLM_PROVIDER_NAME",
+		"VLM_ENABLE_THINKING",
+		"VLM_TIMEOUT_MS",
+		"VLM_MAX_IMAGE_BYTES",
+	];
 	for (const overrides of [
 		{},
 		configured,
@@ -588,8 +598,26 @@ test("Compose gives control the same Judge and VLM bindings as Web", () => {
 			if (Object.hasOwn(overrides, key))
 				assert.equal(webValue, overrides[key], key);
 		}
-		for (const key of ["JUDGE_API_KEY", "VLM_API_KEY"])
-			assert.equal(services["dbos-worker"].environment[key], undefined);
+		assert.equal(services["dbos-worker"].environment.JUDGE_API_KEY, undefined);
+		for (const key of workerVlmKeys) {
+			assert.equal(
+				services["dbos-worker"].environment[key],
+				services.web.environment[key],
+				`dbos-worker ${key} must match web`,
+			);
+		}
+		assert.equal(
+			services["dbos-worker"].environment.INGEST_FIGURE_CAPTION_MAX_FIGURES,
+			"20",
+		);
+		assert.equal(
+			services["dbos-worker"].environment.INGEST_FIGURE_CAPTION_TIMEOUT_MS,
+			"15000",
+		);
+		assert.equal(
+			services["dbos-worker"].environment.INGEST_FIGURE_CAPTION_MAX_CONCURRENCY,
+			"2",
+		);
 	}
 });
 

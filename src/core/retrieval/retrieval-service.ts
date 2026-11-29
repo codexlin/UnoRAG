@@ -205,10 +205,18 @@ function toUserFilters(filters?: RetrievalFilters): RetrievalUserFilters {
 	);
 }
 
-function hitText(hit: QdrantSearchHit): string {
+function baseHitText(hit: QdrantSearchHit): string {
 	const body = hit.payload.body || hit.payload.text;
 	const heading = hit.payload.heading_text?.trim();
 	return heading && !body.includes(heading) ? `${heading}\n${body}` : body;
+}
+
+function hitText(hit: QdrantSearchHit): string {
+	const base = baseHitText(hit);
+	if (hit.payload.record_type !== "figure") return base;
+	const caption = hit.payload.figure_caption?.trim();
+	if (!caption || base.includes(caption)) return base;
+	return base ? `${base}\n${caption}` : caption;
 }
 
 function lexicalIdentifiers(text: string): Set<string> {
@@ -254,10 +262,10 @@ function deduplicateOverlappingHits(
 ): QdrantSearchHit[] {
 	const selected: QdrantSearchHit[] = [];
 	for (const hit of hits) {
-		const body = hitText(hit).replace(/\s+/g, " ").trim();
+		const body = baseHitText(hit).replace(/\s+/g, " ").trim();
 		const duplicateIndex = selected.findIndex((candidate) => {
 			if (candidate.payload.doc_id !== hit.payload.doc_id) return false;
-			const candidateBody = hitText(candidate).replace(/\s+/g, " ").trim();
+			const candidateBody = baseHitText(candidate).replace(/\s+/g, " ").trim();
 			return (
 				Math.min(body.length, candidateBody.length) >= 100 &&
 				(body.includes(candidateBody) || candidateBody.includes(body))

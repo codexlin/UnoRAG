@@ -1,0 +1,2 @@
+ALTER TABLE "app"."libraries" ADD COLUMN "figure_caption_enabled" boolean DEFAULT false NOT NULL;--> statement-breakpoint
+ALTER TABLE "app"."document_versions" ADD COLUMN "figure_caption_enabled" boolean;

@@ -22,12 +22,7 @@ const UUID_PATTERN =
 export type FigureAssetLoadOutcome =
 	| { status: "ok"; bytes: Uint8Array; mimeType: string }
 	| {
-			status:
-				| "not_found"
-				| "acl_denied"
-				| "local_only_policy"
-				| "too_large"
-				| "missing_object";
+			status: "not_found" | "acl_denied" | "too_large" | "missing_object";
 	  };
 
 export type LoadAuthorizedFigureAssetPort = (input: {
@@ -61,7 +56,7 @@ async function readStreamBounded(
 	return Buffer.concat(chunks, total);
 }
 
-/** Load persisted cropped figure bytes only after re-checking tenant, ACL, library policy, and byte bounds. */
+/** Load persisted cropped figure bytes only after re-checking tenant, ACL, active version, and byte bounds. */
 export async function loadAuthorizedFigureAsset(input: {
 	identity: AuthIdentity;
 	docId: string;
@@ -81,7 +76,6 @@ export async function loadAuthorizedFigureAsset(input: {
 			storageKey: documentFigureAssets.storageKey,
 			mimeType: documentFigureAssets.mimeType,
 			sizeBytes: documentFigureAssets.sizeBytes,
-			parsePreference: libraries.parsePreference,
 			subjectType: documentAcl.subjectType,
 			subjectId: documentAcl.subjectId,
 		})
@@ -143,9 +137,6 @@ export async function loadAuthorizedFigureAsset(input: {
 	const asset = rows[0];
 	if (!asset) {
 		return { status: "not_found" };
-	}
-	if (asset.parsePreference === "local_only") {
-		return { status: "local_only_policy" };
 	}
 	if (asset.sizeBytes > input.maxBytes) {
 		return { status: "too_large" };

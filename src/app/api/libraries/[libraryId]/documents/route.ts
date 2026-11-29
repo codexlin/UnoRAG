@@ -351,6 +351,7 @@ export async function POST(request: Request, context: RouteContext) {
 				documentProfile: lockedLibrary.documentProfile ?? "auto",
 				scanHandling: lockedLibrary.scanHandling ?? "auto",
 				parsePreference: lockedLibrary.parsePreference ?? "auto",
+				figureCaptionEnabled: Boolean(lockedLibrary.figureCaptionEnabled),
 				ingestPolicyVersion: lockedLibrary.ingestPolicyVersion ?? 1,
 				createdAt: now,
 				updatedAt: now,
@@ -367,6 +368,7 @@ export async function POST(request: Request, context: RouteContext) {
 				documentProfile: lockedLibrary.documentProfile ?? "auto",
 				scanHandling: lockedLibrary.scanHandling ?? "auto",
 				parsePreference: lockedLibrary.parsePreference ?? "auto",
+				figureCaptionEnabled: Boolean(lockedLibrary.figureCaptionEnabled),
 				ingestPolicyVersion: lockedLibrary.ingestPolicyVersion ?? 1,
 			});
 			await tx.insert(jobs).values({

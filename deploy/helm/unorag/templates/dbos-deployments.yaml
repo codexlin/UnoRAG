@@ -143,14 +143,36 @@ spec:
               value: {{ .Values.config.contextualRetrievalMaxChunks | quote }}
             - name: CONTEXTUAL_RETRIEVAL_TIMEOUT_MS
               value: {{ .Values.config.contextualRetrievalTimeoutMs | quote }}
+            - name: VLM_MODEL
+              value: {{ .Values.config.vlmModel | quote }}
+            - name: VLM_BASE_URL
+              value: {{ .Values.config.vlmBaseUrl | quote }}
+            - name: VLM_PROVIDER_NAME
+              value: {{ .Values.config.vlmProviderName | quote }}
+            - name: VLM_ENABLE_THINKING
+              value: {{ .Values.config.vlmEnableThinking | quote }}
+            - name: VLM_TIMEOUT_MS
+              value: {{ .Values.config.vlmTimeoutMs | quote }}
+            - name: VLM_MAX_IMAGE_BYTES
+              value: {{ .Values.config.vlmMaxImageBytes | quote }}
+            - name: INGEST_FIGURE_CAPTION_MAX_FIGURES
+              value: {{ .Values.config.ingestFigureCaptionMaxFigures | quote }}
+            - name: INGEST_FIGURE_CAPTION_TIMEOUT_MS
+              value: {{ .Values.config.ingestFigureCaptionTimeoutMs | quote }}
+            - name: INGEST_FIGURE_CAPTION_MAX_CONCURRENCY
+              value: {{ .Values.config.ingestFigureCaptionMaxConcurrency | quote }}
+            - name: VLM_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: {{ include "unorag.secretName" . }}
+                  key: VLM_API_KEY
+                  optional: true
             - name: MINERU_PROVIDER
               value: {{ .Values.config.mineruProvider | quote }}
             - name: MINERU_SELF_HOSTED_URL
               value: {{ .Values.config.mineruSelfHostedUrl | quote }}
             - name: MINERU_302_BASE_URL
               value: {{ .Values.config.mineru302BaseUrl | quote }}
-            - name: EXTERNAL_PARSER_ALLOWED
-              value: {{ .Values.config.externalParserAllowed | quote }}
             - name: MINERU_MODE
               value: {{ .Values.config.mineruMode | quote }}
             - name: MINERU_VERSION
@@ -333,12 +355,26 @@ spec:
               value: {{ .Values.config.judgeSupportsStructuredOutputs | quote }}
             - name: JUDGE_ENABLE_THINKING
               value: {{ .Values.config.judgeEnableThinking | quote }}
+            - name: VLM_ENABLED
+              value: {{ .Values.config.vlmEnabled | quote }}
+            - name: VLM_MODEL
+              value: {{ .Values.config.vlmModel | quote }}
+            - name: VLM_BASE_URL
+              value: {{ .Values.config.vlmBaseUrl | quote }}
+            - name: VLM_PROVIDER_NAME
+              value: {{ .Values.config.vlmProviderName | quote }}
+            - name: VLM_ENABLE_THINKING
+              value: {{ .Values.config.vlmEnableThinking | quote }}
+            - name: VLM_TIMEOUT_MS
+              value: {{ .Values.config.vlmTimeoutMs | quote }}
+            - name: VLM_MAX_FIGURES_PER_REQUEST
+              value: {{ .Values.config.vlmMaxFiguresPerRequest | quote }}
+            - name: VLM_MAX_IMAGE_BYTES
+              value: {{ .Values.config.vlmMaxImageBytes | quote }}
             - name: RERANK_BASE_URL
               value: {{ .Values.config.rerankBaseUrl | quote }}
             - name: RERANK_MODEL
               value: {{ .Values.config.rerankModel | quote }}
-            - name: EXTERNAL_PARSER_ALLOWED
-              value: {{ .Values.config.externalParserAllowed | quote }}
             - name: MINERU_PROVIDER
               value: {{ .Values.config.mineruProvider | quote }}
             - name: MINERU_SELF_HOSTED_URL
@@ -347,7 +383,7 @@ spec:
               value: {{ .Values.config.emailProvider | quote }}
             - name: OBSERVABILITY_ALERT_WEBHOOK_ENABLED
               value: {{ .Values.config.observabilityAlertWebhookEnabled | quote }}
-            {{- range $key := list "QDRANT_API_KEY" "LLM_API_KEY" "EMBEDDING_API_KEY" "JUDGE_API_KEY" "RERANK_API_KEY" "MINERU_API_KEY" "OBSERVABILITY_ALERT_WEBHOOK_URL" "OBSERVABILITY_ALERT_WEBHOOK_SECRET" "EMAIL_FROM" "RESEND_API_KEY" }}
+            {{- range $key := list "QDRANT_API_KEY" "LLM_API_KEY" "EMBEDDING_API_KEY" "JUDGE_API_KEY" "VLM_API_KEY" "RERANK_API_KEY" "MINERU_API_KEY" "OBSERVABILITY_ALERT_WEBHOOK_URL" "OBSERVABILITY_ALERT_WEBHOOK_SECRET" "EMAIL_FROM" "RESEND_API_KEY" }}
             - name: {{ $key }}
               valueFrom:
                 secretKeyRef:

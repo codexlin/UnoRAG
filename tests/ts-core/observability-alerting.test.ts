@@ -371,7 +371,6 @@ test("provider health validates the selected MinerU transport", async () => {
 			await readMineru({
 				MINERU_PROVIDER: "self_hosted",
 				MINERU_API_KEY: "not-a-self-hosted-url",
-				EXTERNAL_PARSER_ALLOWED: "true",
 			})
 		)?.status,
 		"disabled",
@@ -381,7 +380,6 @@ test("provider health validates the selected MinerU transport", async () => {
 			await readMineru({
 				MINERU_PROVIDER: "302ai",
 				MINERU_API_KEY: "cloud-key",
-				EXTERNAL_PARSER_ALLOWED: "true",
 			})
 		)?.status,
 		"healthy",
@@ -390,8 +388,6 @@ test("provider health validates the selected MinerU transport", async () => {
 		(
 			await readMineru({
 				MINERU_PROVIDER: "302ai",
-				MINERU_API_KEY: "cloud-key",
-				EXTERNAL_PARSER_ALLOWED: "false",
 			})
 		)?.status,
 		"disabled",

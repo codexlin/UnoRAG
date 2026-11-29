@@ -23,6 +23,7 @@ const library = {
 	documentProfile: "auto",
 	scanHandling: "auto",
 	parsePreference: "auto",
+	figureCaptionEnabled: false,
 	ingestPolicyVersion: 1,
 };
 
@@ -49,6 +50,7 @@ test("library audit details expose policy metadata but never description text", 
 	const created = libraryCreatedAuditDetails(library);
 	assert.equal(created.library_id, "policies");
 	assert.equal(created.document_profile, "auto");
+	assert.equal(created.figure_caption_enabled, false);
 	assert.equal("description" in created, false);
 
 	const updated = libraryUpdatedAuditDetails(library, {
@@ -56,14 +58,20 @@ test("library audit details expose policy metadata but never description text", 
 		name: "Employee policies",
 		description: "A different private description",
 		documentProfile: "regulatory",
+		figureCaptionEnabled: true,
 		ingestPolicyVersion: 2,
 	});
 	assert.deepEqual(updated.changed_fields, [
 		"name",
 		"description",
 		"document_profile",
+		"figure_caption_enabled",
 	]);
 	assert.equal(updated.policy_changed, true);
+	assert.deepEqual(updated.changes.figure_caption_enabled, {
+		from: false,
+		to: true,
+	});
 	assert.deepEqual(updated.changes.description, { changed: true });
 	assert.doesNotMatch(JSON.stringify(updated), /Private description/i);
 });

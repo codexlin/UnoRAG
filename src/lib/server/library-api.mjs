@@ -4,7 +4,9 @@
 
 import {
 	DOCUMENT_PROFILE_DEFAULT,
+	FIGURE_CAPTION_ENABLED_DEFAULT,
 	normalizeDocumentProfile,
+	normalizeFigureCaptionEnabled,
 	normalizeParsePreference,
 	normalizeScanHandling,
 	PARSE_PREFERENCE_DEFAULT,
@@ -49,6 +51,7 @@ export function libraryRequiresReindex(row) {
  *   appliedDocumentProfile?: string | null,
  *   scanHandling?: string | null,
  *   parsePreference?: string | null,
+ *   figureCaptionEnabled?: boolean | null,
  *   ingestPolicyVersion?: number | null,
  *   staleActiveVersions?: number | null,
  *   requiresReindex?: boolean | null,
@@ -69,6 +72,9 @@ export function toApiLibrary(row) {
 	const parse_preference = normalizeParsePreference(
 		row.parsePreference ?? PARSE_PREFERENCE_DEFAULT,
 	);
+	const figure_caption_enabled = normalizeFigureCaptionEnabled(
+		row.figureCaptionEnabled ?? FIGURE_CAPTION_ENABLED_DEFAULT,
+	);
 	const doc_count = Number(row.docCount) || 0;
 	const requires_reindex = libraryRequiresReindex(row);
 
@@ -83,6 +89,7 @@ export function toApiLibrary(row) {
 		applied_document_profile: applied,
 		scan_handling,
 		parse_preference,
+		figure_caption_enabled,
 		ingest_policy_version: Number(row.ingestPolicyVersion) || 1,
 		requires_reindex,
 		created_at: row.createdAt.toISOString(),

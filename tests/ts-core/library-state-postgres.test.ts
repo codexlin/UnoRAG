@@ -292,11 +292,12 @@ test("reindex indication executes the production active-version policy query", {
 			return row.stale;
 		};
 		assert.equal(await count(), 0);
-		for (const [column, value] of [
-			["document_profile", "table_heavy"],
-			["scan_handling", "force_ocr"],
-			["parse_preference", "quality"],
-			["ingest_policy_version", 2],
+		for (const [column, value, reset] of [
+			["document_profile", "table_heavy", "auto"],
+			["scan_handling", "force_ocr", "auto"],
+			["parse_preference", "quality", "auto"],
+			["figure_caption_enabled", true, false],
+			["ingest_policy_version", 2, 1],
 		] as const) {
 			await pool.query(
 				`UPDATE app.libraries SET ${column} = $2 WHERE id = $1`,
@@ -306,7 +307,7 @@ test("reindex indication executes the production active-version policy query", {
 			assert.equal(await count(otherLibraryId), 0);
 			await pool.query(
 				`UPDATE app.libraries SET ${column} = $2 WHERE id = $1`,
-				[libraryId, column === "ingest_policy_version" ? 1 : "auto"],
+				[libraryId, reset],
 			);
 			assert.equal(await count(), 0);
 		}

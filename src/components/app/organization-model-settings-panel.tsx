@@ -1688,8 +1688,8 @@ export function OrganizationModelSettingsPanel({
 						</label>
 						<p className="text-xs text-muted-foreground">
 							{t(
-								"开启后仅对授权命中的 PDF 裁剪图表按需调用多模态模型；受限 local_only 文库自动保持边界。",
-								"Reads authorized PDF figure crops on demand via a multimodal endpoint; local_only libraries stay strictly isolated.",
+								"开启后仅对授权命中的 PDF 裁剪图表按需调用已配置的多模态模型。",
+								"Reads authorized PDF figure crops on demand via the configured multimodal endpoint.",
 							)}
 						</p>
 					</div>
