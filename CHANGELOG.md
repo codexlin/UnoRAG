@@ -5,6 +5,16 @@ results remain in [`docs/evidence/`](./docs/evidence/).
 
 ## [Unreleased]
 
+## [0.5.1] - 2026-12-02
+
+Patch release bundling the transitive `ws` security update and deployment workflow manifest retention fix (#358).
+
+- **Transitive `ws` security patch (`GHSA-37g9-w4hg-h9qr`) (#358)**:
+  - Override transitive `ws` (`.>@dbos-inc/dbos-sdk>ws`) to `8.23.1` in `package.json` (`pnpm.overrides`) and refresh `pnpm-lock.yaml`, resolving high-severity DoS advisory `GHSA-37g9-w4hg-h9qr` (`pnpm audit:prod` zero vulnerabilities).
+- **Approval-gated deployment manifest retention (#358)**:
+  - Increase `.github/workflows/deploy.yml` `verified-deploy-manifest-<tag>` artifact `retention-days` from `1` to `30` (matching GitHub Environment manual approval timeouts) so delayed deployment approvals no longer fail on expired manifest artifacts, backed by a regression assertion in `tests/deploy-automation.test.mjs`.
+- **Upgrade note**: Upgrading from `v0.5.0` requires no database migration, configuration change, or document reindex. Upgrading directly from `v0.4.x` follows the `v0.5.0` migration `0039` and ADR-0009 collection/model notes below.
+
 ## [0.5.0] - 2026-11-29
 
 Promotes the unreleased `0.4.13` conversation archive proxy fix (#353) together with ADR-0009 neural sparse / Ollama `bge-m3` support (#354), Qwen3.8 defaults and reranked figure companion retention (#355), opt-in library visual figure indexing, ADR-0010 network boundary cleanup, and worker Qdrant write resilience (#356).
