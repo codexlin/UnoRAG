@@ -512,6 +512,19 @@ test("deploy.yml enforces pre-approval verification, GitHub Environment approval
 	assert.match(prepareText, /sha256sum --check --strict/);
 	assert.match(prepareText, /mk_release_verify_images/);
 
+	// Uploaded manifest artifact must outlive GitHub Environment manual approval windows (30 days).
+	const uploadStep = prepare.steps.find((step) =>
+		String(step.uses ?? "").startsWith("actions/upload-artifact@"),
+	);
+	assert.ok(
+		uploadStep,
+		"prepare job must upload verified deploy manifest artifact",
+	);
+	assert.ok(
+		Number(uploadStep.with?.["retention-days"] ?? 0) >= 30,
+		"verified deploy manifest artifact retention-days must be >= 30 to survive delayed approval",
+	);
+
 	// Deploy job must enforce strict host key verification, fail-closed health checks, and key cleanup.
 	const deployText = JSON.stringify(deploy);
 	assert.match(deployText, /StrictHostKeyChecking yes/);
