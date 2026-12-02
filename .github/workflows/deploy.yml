@@ -250,7 +250,7 @@ jobs:
           name: verified-deploy-manifest-${{ steps.plan.outputs.release_tag }}
           path: ${{ runner.temp }}/unorag-deploy-manifest/${{ steps.plan.outputs.manifest_file }}
           if-no-files-found: error
-          retention-days: 1
+          retention-days: 30
 
   deploy:
     needs: prepare
